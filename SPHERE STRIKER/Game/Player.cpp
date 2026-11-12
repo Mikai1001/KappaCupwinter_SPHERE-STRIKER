@@ -1,28 +1,53 @@
 #include "stdafx.h"
 #include "Player.h"
 #include "Bullet.h"
+
 namespace {
-	const float WALK_SPEED = 140.0f;	//歩く速さ。
-	const float RUN_SPEED = 500.0f;		//走る速さ。
-	const float Move_ACCEL = 1400.0f;		//加速の強さ。大きいほど、すぐ最高速になる。
-	const float DECEL = 1800.0f;		//減速の強さ。大きいほど、すぐ止まる。
-	const float TURN_SPEED = 12.0f;		//向きを変える速さ(ラジアン/秒)。
-	const float DASH_SPEED = 700.0f;	//ダッシュの速さ。
-	const float DASH_TIME = 0.25f;		//ダッシュが続く時間(秒)。
-	const float DASH_COOLDOWN = 0.8f;	//ダッシュのあとの待ち時間(秒)。
-	const float PI = 3.14159265f;
-	const float INVINCIBLE_TIME = 1.5f;	//ダメージを受けたあとの無敵時間(秒)。
+	const float MOVE_SPEED = 450.0f;		//普通に動く速さ(スティック全開)。
+	const float MOVE_ACCEL = 2200.0f;		//加速の強さ。大きいほど、すぐ最高速になる。
+	const float MOVE_DECEL = 2600.0f;		//減速の強さ。大きいほど、すぐ止まる。
+
+	const float CHARGE_TIME = 0.8f;			//満タンまでにかかる時間(秒)。
+	const float CHARGE_MOVE_RATE = 0.4f;	//ためている間の、移動の速さの倍率。
+	const float TURBO_SPEED = 800.0f;		//ターボの速さ。
+	const float TURBO_ACCEL = 8000.0f;		//ターボを出した時の、加速の強さ。
+	const float TURBO_TIME = 1.0f;			//ターボが続く時間(秒)。
+	const float TURBO_COOLDOWN = 1.5f;		//ターボのあと、次のためができない時間(秒)。
+
+	const float TILT_MOVE = 0.25f;			//動いている時の、前かがみの角度(ラジアン。約14度)。
+	const float TILT_TURBO = 0.6f;			//ターボ中の、前かがみの角度(約34度)。
+	const float TILT_FOLLOW = 10.0f;		//傾きが変わる速さ。
+
+	const float INVINCIBLE_TIME = 1.5f;		//ダメージを受けたあとの無敵時間(秒)。
+
+	//スティックの向き(カメラから見た前後左右)と、倒し具合(0〜1)を取る。
+	Vector3 GetStickDirection(float& tilt)
+	{
+		float x = g_pad[0]->GetLStickXF();
+		float y = g_pad[0]->GetLStickYF();
+		tilt = sqrtf(x * x + y * y);
+		if (tilt < 0.1f) {
+			tilt = 0.0f;
+			return Vector3::Zero;
+		}
+		if (tilt > 1.0f) {
+			tilt = 1.0f;
+		}
+		Vector3 forward = g_camera3D->GetForward();
+		Vector3 right = g_camera3D->GetRight();
+		forward.y = 0.0f;
+		right.y = 0.0f;
+		forward.Normalize();
+		right.Normalize();
+		Vector3 dir = right * x + forward * y;
+		dir.Normalize();
+		return dir;
+	}
 }
 
 Player::Player()
 {
-	animationClips[enAnimationClip_Idle].Load("Assets/animData/player_idel.tka");
-	animationClips[enAnimationClip_Idle].SetLoopFlag(true);
-	animationClips[enAnimationClip_Walk].Load("Assets/animData/player_walk.tka");
-	animationClips[enAnimationClip_Walk].SetLoopFlag(true);
-	animationClips[enAnimationClip_run].Load("Assets/animData/player_run.tka");
-	animationClips[enAnimationClip_run].SetLoopFlag(true);
-	modelRender.Init("Assets/modelData/player.tkm",animationClips, enAnimationClip_Num, enModelUpAxisZ);
+	modelRender.Init("Assets/modelData/playMeka.tkm");
 
 	//床より少し上から落とす(値は床の高さに合わせて調整)。
 	position = Vector3(0.0f, 50.0f, 0.0f);
@@ -39,25 +64,26 @@ Player::~Player()
 //更新処理。
 void Player::Update()
 {
+	const float dt = g_gameTime->GetFrameDeltaTime();
+
 	//無敵時間を減らす。
 	if (m_invincibleTimer > 0.0f) {
-		m_invincibleTimer -= g_gameTime->GetFrameDeltaTime();
+		m_invincibleTimer -= dt;
 	}
 	if (isStop) {
 		return;
 	}
 	Shoot();
-	UpdateBullets();
-	Move();
-	Rotation();
-	ManageState();
-	PlayAnimation();
+	UpdateTurbo(dt);
+	Move(dt);
+	Rotation(dt);
 	modelRender.Update();
 }
 
 void Player::Damage()
 {
 	//無敵中、またはすでにやられているときは、何もしない。
+	//(ターボ中でも、ダメージは受ける。)
 	if (m_invincibleTimer > 0.0f || isDead) {
 		return;
 	}
@@ -77,7 +103,7 @@ void Player::Shoot()
 		return;
 	}
 
-	//プレイヤーの向いている方向を取る。
+	//プレイヤーの向いている方向を取る(横方向の向きだけを使う)。
 	Vector3 forward = Vector3::AxisZ;
 	rotation.Apply(forward);
 	Vector3 startPos = position + Vector3(0.0f, 60.0f, 0.0f) + forward * 40.0f;
@@ -96,45 +122,77 @@ void Player::Shoot()
 	}
 }
 
-void Player::UpdateBullets()
+void Player::UpdateTurbo(float dt)
 {
-	for (int i = 0; i < 3; i++) {
-		if (m_bullets[i] != nullptr && m_bullets[i]->IsDead()) {
-			DeleteGO(m_bullets[i]);
-			m_bullets[i] = nullptr;
+	if (m_turboCooldown > 0.0f) {
+		m_turboCooldown -= dt;
+	}
+
+	//ターボ中: 時間を減らして、終わったらクールダウンへ。
+	if (m_turboTimer > 0.0f) {
+		m_turboTimer -= dt;
+		if (m_turboTimer <= 0.0f) {
+			m_turboTimer = 0.0f;
+			m_turboCooldown = TURBO_COOLDOWN;
+		}
+		m_chargeRatio = 0.0f;
+		return;
+	}
+
+	const bool pressed = g_pad[0]->IsPress(enButtonB);
+	if (pressed && m_turboCooldown <= 0.0f) {
+		//ボタンを押している間、ためる。
+		m_isCharging = true;
+		m_chargeTimer += dt;
+		if (m_chargeTimer > CHARGE_TIME) {
+			m_chargeTimer = CHARGE_TIME;
 		}
 	}
+	else {
+		//ボタンを離した時に、満タンならターボを始める。
+		if (m_isCharging && m_chargeTimer >= CHARGE_TIME) {
+			float tilt = 0.0f;
+			Vector3 dir = GetStickDirection(tilt);
+			if (tilt <= 0.0f) {
+				//スティックを倒していなければ、向いている方向へ。
+				dir = Vector3::AxisZ;
+				rotation.Apply(dir);
+				dir.y = 0.0f;
+				dir.Normalize();
+			}
+			m_dashDir = dir;
+			m_turboTimer = TURBO_TIME;
+		}
+		m_isCharging = false;
+		m_chargeTimer = 0.0f;
+	}
+	m_chargeRatio = m_chargeTimer / CHARGE_TIME;
 }
-void Player::Move()
+
+void Player::Move(float dt)
 {
-	const float dt = g_gameTime->GetFrameDeltaTime();
+	float tilt = 0.0f;
+	Vector3 dir = GetStickDirection(tilt);
 
-	Vector3 stickL;
-	stickL.x = g_pad[0]->GetLStickXF();
-	stickL.y = g_pad[0]->GetLStickYF();
-
-	Vector3 forward = g_camera3D->GetForward();
-	Vector3 right = g_camera3D->GetRight();
-	forward.y = 0.0f;
-	right.y = 0.0f;
-	forward.Normalize();
-	right.Normalize();
-
-	// スティックの倒し具合で、目標の速さを決める。
-	float tiltSq = stickL.LengthSq();
-	float targetSpeed = 0.0f;
-	Vector3 dir = Vector3::Zero;
-	if (tiltSq > 0.1f * 0.1f) {
-		dir = right * stickL.x + forward * stickL.y;
-		dir.Normalize();
-		targetSpeed = (tiltSq > 0.8f * 0.8f) ? RUN_SPEED : WALK_SPEED;
+	//目標の速度と、加速の強さを決める。
+	Vector3 target;
+	float rate;
+	if (m_turboTimer > 0.0f) {
+		target = m_dashDir * TURBO_SPEED;
+		rate = TURBO_ACCEL;
+	}
+	else {
+		float speed = MOVE_SPEED * tilt;
+		if (m_isCharging) {
+			speed *= CHARGE_MOVE_RATE;
+		}
+		target = dir * speed;
+		rate = (tilt > 0.0f) ? MOVE_ACCEL : MOVE_DECEL;
 	}
 
-	// 目標の速度に向かって、少しずつ近づける(加速・減速)。
-	Vector3 target = dir * targetSpeed;
+	//目標の速度に向かって、少しずつ近づける(加速・減速)。
 	Vector3 diff = target - m_velocityXZ;
 	float diffLen = diff.Length();
-	float rate = (targetSpeed > 0.0f) ? Move_ACCEL : DECEL;
 	float maxStep = rate * dt;
 	if (diffLen <= maxStep) {
 		m_velocityXZ = target;
@@ -147,7 +205,7 @@ void Player::Move()
 	moveSpeed.x = m_velocityXZ.x;
 	moveSpeed.z = m_velocityXZ.z;
 
-	// 重力(今のままでOK)。
+	//地面にいるときは落下速度を0に、空中なら重力を加える。
 	if (characterController.IsOnGround()) {
 		moveSpeed.y = 0.0f;
 	}
@@ -159,44 +217,37 @@ void Player::Move()
 	modelRender.SetPosition(position);
 }
 
-void Player::Rotation()
+void Player::Rotation(float dt)
 {
-	// 動いているときだけ、進行方向を向く。
+	//動いているときだけ、進行方向を向く。
 	if (m_velocityXZ.LengthSq() > 1.0f) {
 		rotation.SetRotationYFromDirectionXZ(m_velocityXZ);
-		modelRender.SetRotation(rotation);
 	}
-}
 
-void Player::ManageState()
-{
-	float speedSq = m_velocityXZ.LengthSq();
-	const float runBorder = (WALK_SPEED + RUN_SPEED) * 0.5f;   // 歩きと走りの中間。
-
-	if (speedSq > runBorder * runBorder) {
-		playerState = enPlayerState_Run;
-	}
-	else if (speedSq > 10.0f * 10.0f) {
-		playerState = enPlayerState_Walk;
+	//動きの速さに合わせて、前かがみになる。
+	float targetTilt = 0.0f;
+	if (m_turboTimer > 0.0f) {
+		targetTilt = TILT_TURBO;
 	}
 	else {
-		playerState = enPlayerState_Idle;
+		float ratio = m_velocityXZ.Length() / MOVE_SPEED;
+		if (ratio > 1.0f) {
+			ratio = 1.0f;
+		}
+		targetTilt = TILT_MOVE * ratio;
 	}
-}
+	float follow = TILT_FOLLOW * dt;
+	if (follow > 1.0f) {
+		follow = 1.0f;
+	}
+	m_tilt += (targetTilt - m_tilt) * follow;
 
-void Player::PlayAnimation()
-{
-	// 状態が変わった時だけ切り替える。
-	if (playerState == m_prevState) {
-		return;
-	}
-	m_prevState = playerState;
-
-	switch (playerState) {
-	case enPlayerState_Idle: modelRender.PlayAnimation(enAnimationClip_Idle, 0.2f); break;
-	case enPlayerState_Walk: modelRender.PlayAnimation(enAnimationClip_Walk, 0.2f); break;
-	case enPlayerState_Run:  modelRender.PlayAnimation(enAnimationClip_run, 0.2f); break;
-	}
+	//見た目の向き = 前かがみ + 横の向き。(弾を撃つ向きには、横の向きだけを使う。)
+	Quaternion tiltRot;
+	tiltRot.SetRotationX(m_tilt);
+	Quaternion drawRot;
+	drawRot.Multiply(tiltRot, rotation);
+	modelRender.SetRotation(drawRot);
 }
 
 void Player::Render(RenderContext& rc)

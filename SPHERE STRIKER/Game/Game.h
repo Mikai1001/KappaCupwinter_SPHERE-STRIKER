@@ -21,6 +21,7 @@ public:
 	void Render(RenderContext& rc);
 	void Cleanup();
 	void FireEnemyBullet(const Vector3& pos, const Vector3& dir);
+	bool KillEnemyBulletNear(const Vector3& pos, float radius);
 
 	Player* player;
 private:
@@ -41,6 +42,8 @@ private:
 	FontRender m_infoFont;
 	FontRender m_lifeFont;
 	FontRender m_bossHpFont;
+	FontRender m_turboFont;
+	int m_displayedTurbo = -1;	//今表示しているターボの状態(変わった時だけ作り直す)。
 	int m_displayedBossHp = -1;	//今表示しているボスのHP(変わった時だけ作り直す)。
 	int m_displayedLife = -1;	//今、表示しているライフ(変わった時だけ作り直す)。
 	GameCamera* m_gameCamera = nullptr;

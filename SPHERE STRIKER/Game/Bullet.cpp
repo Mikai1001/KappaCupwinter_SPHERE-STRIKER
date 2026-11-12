@@ -1,10 +1,12 @@
 #include "stdafx.h"
 #include "Bullet.h"
+#include "Game.h"
 
 namespace {
 	const float BULLET_SPEED = 600.0f;		//弾の速さ。
-	const float BULLET_BOUNCE = -1.0f;		//壁に当たった時の、速さの倍率(元のコードのまま)。
+	const float BULLET_CLASH_RADIUS = 70.0f;		//敵の弾と当たったとみなす距離(横)。
 	const float BULLET_LIFE_TIME = 3.0f;	//弾が消えるまでの時間(秒)。
+	const float BULLET_CLASH_RADIUS_WIDE = 120.0f;	//壁にぶつかった時に、一緒に消す敵の弾の範囲。
 }
 
 Bullet::Bullet()
@@ -45,6 +47,9 @@ void Bullet::Kill()
 	m_position = Vector3(0.0f, -10000.0f, 0.0f);	//遠くの地面の下に隠す。
 	if (m_started) {
 		m_characterController.SetPosition(m_position);
+		//物理の体も動かすため、速さ0で1回だけ動かす。
+		Vector3 zeroSpeed = Vector3::Zero;
+		m_characterController.Execute(zeroSpeed, g_gameTime->GetFrameDeltaTime());
 	}
 }
 
@@ -55,19 +60,29 @@ void Bullet::Update()
 	}
 	float deltaTime = g_gameTime->GetFrameDeltaTime();
 
+	//敵の弾と当たったら、お互いに消える(動く前に調べる)。
+	Game* game = FindGO<Game>("game");
+	if (game != nullptr && game->KillEnemyBulletNear(m_position, BULLET_CLASH_RADIUS)) {
+		Kill();
+		return;
+	}
+
+	//動かして、進めたかどうかを調べる。
 	Vector3 expected = m_moveSpeed * deltaTime;
 	Vector3 oldPos = m_position;
-
 	Vector3 speed = m_moveSpeed;
 	m_position = m_characterController.Execute(speed, deltaTime);
-
 	Vector3 actual = m_position - oldPos;
 
-	if (fabsf(actual.x) < fabsf(expected.x) * 0.5f) {
-		m_moveSpeed.x *= BULLET_BOUNCE;
-	}
-	if (fabsf(actual.z) < fabsf(expected.z) * 0.5f) {
-		m_moveSpeed.z *= BULLET_BOUNCE;
+	//壁などにぶつかったら、消える。
+	if (fabsf(actual.x) < fabsf(expected.x) * 0.5f ||
+		fabsf(actual.z) < fabsf(expected.z) * 0.5f) {
+		//ぶつかった相手が敵の弾かもしれないので、近くの敵の弾も一緒に消す。
+		if (game != nullptr) {
+			game->KillEnemyBulletNear(m_position, BULLET_CLASH_RADIUS_WIDE);
+		}
+		Kill();
+		return;
 	}
 
 	m_modelRender.SetPosition(m_position);

@@ -8,7 +8,11 @@
 #include "GameCamera.h"
 
 namespace {
-	const float BOSS_SPAWN_RANGE = 600.0f;	//出現位置の、中心からの距離。
+	//安全だと確認できた、ボスの出現位置だけを書く。
+	const Vector3 BOSS_SPAWN_POINTS[] = {
+		Vector3(0.0f, 50.0f, 800.0f),
+	};
+	const int BOSS_SPAWN_POINT_COUNT = sizeof(BOSS_SPAWN_POINTS) / sizeof(BOSS_SPAWN_POINTS[0]);
 	const int PLAYER_LIFE = 3;	//プレイヤーのライフ
 }
 
@@ -38,6 +42,9 @@ bool Game::Start()
 	m_bossHpFont.SetPosition(Vector3(250.0f, 270.0f, 0.0f));
 	m_bossHpFont.SetScale(1.0f);
 
+	m_turboFont.SetPosition(Vector3(-600.0f, -250.0f, 0.0f));
+	m_turboFont.SetScale(1.0f);
+
 	m_gameCamera = NewGO<GameCamera>(0, "gamecamera");
 
 	for (int i = 0; i < ENEMY_BULLET_MAX; i++) {
@@ -62,32 +69,43 @@ bool Game::Start()
 	return true;
 }
 
+bool Game::KillEnemyBulletNear(const Vector3& pos, float radius) 
+{
+	for (int i = 0; i < ENEMY_BULLET_MAX; i++) {
+		if (m_enemyBullets[i] == nullptr || !m_enemyBullets[i]->IsActive()) {
+			continue;
+	}
+		Vector3 d = m_enemyBullets[i]->GetPosition() - pos;
+		float dy = fabsf(d.y);
+		d.y = 0.0f;
+		//横の距離と、高さの差を、別々に見る。
+		if (d.Length() < radius && dy < 100.0f) {
+			m_enemyBullets[i]->Kill();
+			return true;
+		}
+	}
+	return false;
+
+}
+
 void Game::SpawnBoss(int index)
 {
-	//出現位置の候補。プレイヤーから一番遠い場所を選ぶ。
-	const Vector3 spawnPoints[4] = {
-		Vector3(0.0f, 50.0f, BOSS_SPAWN_RANGE),
-		Vector3(0.0f, 50.0f, -BOSS_SPAWN_RANGE),
-		Vector3(BOSS_SPAWN_RANGE, 50.0f, 0.0f),
-		Vector3(-BOSS_SPAWN_RANGE, 50.0f, 0.0f),
-	};
-
 	m_displayedBossHp = -1;	//新しいボスなので、表示を作り直す。
 
-	Vector3 bestPos = spawnPoints[0];
+	Vector3 bestPos = BOSS_SPAWN_POINTS[0];
 	float bestDistSq = -1.0f;
-	for (int i = 0; i < 4; i++) {
-		Vector3 diff = spawnPoints[i] - player->position;
+	for (int i = 0; i < BOSS_SPAWN_POINT_COUNT; i++) {
+		Vector3 diff = BOSS_SPAWN_POINTS[i] - player->position;
 		diff.y = 0.0f;
 		float distSq = diff.LengthSq();
 		if (distSq > bestDistSq) {
 			bestDistSq = distSq;
-			bestPos = spawnPoints[i];
+			bestPos = BOSS_SPAWN_POINTS[i];
 		}
 	}
 
 	Enemy* boss = NewGO<Enemy>(0, "enemy");
-	boss->SetPosition(Vector3(0.0f, 50.0f, 600.0f));	
+	boss->SetPosition(bestPos);
 	boss->SetType(static_cast<Enemy::EnEnemyType>(index));
 
 	wchar_t text[32];
@@ -158,6 +176,39 @@ void Game::Update()
 		m_lifeFont.SetText(text);
 	}
 
+	//ターボの表示。状態が変わった時だけ作り直す。
+	if (player != nullptr) {
+		int code;	//100=ターボ中、101=待ち時間、0〜8=たまっている量。
+		if (player->IsTurbo()) {
+			code = 100;
+		}
+		else if (player->GetTurboCooldown() > 0.0f) {
+			code = 101;
+		}
+		else {
+			code = static_cast<int>(player->GetChargeRatio() * 8.0f);
+		}
+		if (code != m_displayedTurbo) {
+			m_displayedTurbo = code;
+			if (code == 100) {
+				m_turboFont.SetText(L"TURBO !!");
+			}
+			else if (code == 101) {
+				m_turboFont.SetText(L"TURBO ...");
+			}
+			else {
+				wchar_t text[32] = L"TURBO [";
+				int len = 7;
+				for (int i = 0; i < 8; i++) {
+					text[len++] = (i < code) ? L'#' : L'-';
+				}
+				text[len++] = L']';
+				text[len] = L'\0';
+				m_turboFont.SetText(text);
+			}
+		}
+	}
+
 	//ボスのHPの表示。変わった時だけ作り直す。
 	Enemy* boss = FindGO<Enemy>("enemy");
 	if (boss != nullptr) {
@@ -214,7 +265,9 @@ void Game::Render(RenderContext& rc)
 
 	m_bossHpFont.Draw(rc);		//ボスのHP。
 
-	if (m_state != enGameState_Play) {
+	m_turboFont.Draw(rc);		//ターボのゲージ。
+
+    if (m_state == enGameState_GameOver) {
 		m_gameOverSprite.Draw(rc);
 	}
 	else if (m_state == enGameState_Clear) {

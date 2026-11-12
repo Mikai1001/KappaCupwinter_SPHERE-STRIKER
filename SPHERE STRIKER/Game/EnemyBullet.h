@@ -10,6 +10,8 @@ public:
 	bool Start();
 	void Update();
 	void Render(RenderContext& rc);
+	const Vector3& GetPosition() const { return m_position;  }
+	void Kill() { Deactivate();  }
 
 	//撃つ(使い回し用)。
 	void Fire(const Vector3& pos, const Vector3& dir);
