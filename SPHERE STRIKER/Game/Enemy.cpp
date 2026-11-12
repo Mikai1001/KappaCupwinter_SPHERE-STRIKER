@@ -19,9 +19,9 @@ namespace {
 	};
 	const BossData BOSS_DATA[3] = {
 		//モデル                                倍率  HP  弾判定  高さ    触れる  壁半径 壁高さ アニメ
-		{ "Assets/modelData/enemy/enemy.tkm",  1.0f, 5,  120.0f, 150.0f,  110.0f, 80.0f, 120.0f, false },	//1体目
-		{ "Assets/modelData/enemy/enemy1.tkm", 1.0f, 5,  110.0f, 150.0f,  100.0f, 70.0f, 120.0f, false },	//2体目
-		{ "Assets/modelData/enemy/boss.tkm",   5.0f, 5, 160.0f, 300.0f, 150.0f, 120.0f, 250.0f, true },	//3体目
+		{ "Assets/modelData/enemy/enemy.tkm",  1.0f, 10,  120.0f, 150.0f,  110.0f, 80.0f, 120.0f, false },	//1体目
+		{ "Assets/modelData/enemy/enemy1.tkm", 1.0f, 10,  110.0f, 150.0f,  100.0f, 70.0f, 120.0f, false },	//2体目
+		{ "Assets/modelData/enemy/boss.tkm",   5.0f, 20, 160.0f, 300.0f, 150.0f, 120.0f, 250.0f, true },	//3体目
 	};
 
 	const float ENEMY_SPAWN_WAIT = 1.5f;	//出てから動き出すまでの時間(秒)。
