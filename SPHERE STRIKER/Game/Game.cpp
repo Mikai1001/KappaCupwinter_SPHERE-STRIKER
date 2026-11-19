@@ -113,16 +113,15 @@ void Game::SpawnBoss(int index)
 	m_infoFont.SetText(text);
 }
 
-void Game::FireEnemyBullet(const Vector3& pos, const Vector3& dir)
+void Game::FireEnemyBullet(const Vector3& pos, const Vector3& dir, float speed)
 {
 	for (int i = 0; i < ENEMY_BULLET_MAX; i++) {
 		if (!m_enemyBullets[i]->IsActive()) {
-			m_enemyBullets[i]->Fire(pos, dir);
+			m_enemyBullets[i]->Fire(pos, dir, speed);
 			return;
 		}
 	}
 }
-
 void Game::Update()
 {
 

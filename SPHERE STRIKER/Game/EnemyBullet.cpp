@@ -25,10 +25,10 @@ bool EnemyBullet::Start()
 	return true;
 }
 
-void EnemyBullet::Fire(const Vector3& pos, const Vector3& dir)
+void EnemyBullet::Fire(const Vector3& pos, const Vector3& dir, float speed)
 {
 	m_position = pos;
-	m_moveSpeed = dir * 500.0f;
+	m_moveSpeed = dir * speed;
 	m_timer = 0.0f;
 	m_isActive = true;
 

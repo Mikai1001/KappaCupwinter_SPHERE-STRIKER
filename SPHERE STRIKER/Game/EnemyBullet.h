@@ -14,7 +14,7 @@ public:
 	void Kill() { Deactivate();  }
 
 	//撃つ(使い回し用)。
-	void Fire(const Vector3& pos, const Vector3& dir);
+	void Fire(const Vector3& pos, const Vector3& dir, float speed = 500.0f);
 	bool IsActive() const { return m_isActive; }
 
 private:

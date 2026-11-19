@@ -20,7 +20,7 @@ public:
 	void SpawnBoss(int index);
 	void Render(RenderContext& rc);
 	void Cleanup();
-	void FireEnemyBullet(const Vector3& pos, const Vector3& dir);
+	void FireEnemyBullet(const Vector3& pos, const Vector3& dir, float speed = 500.0f);
 	bool KillEnemyBulletNear(const Vector3& pos, float radius);
 
 	Player* player;
@@ -33,7 +33,7 @@ private:
 	FontRender m_fontRender;
 	SpriteRender m_clearSprite;
 	SpriteRender m_gameOverSprite;
-	static const int ENEMY_BULLET_MAX = 10;
+	static const int ENEMY_BULLET_MAX = 16;
 	EnemyBullet* m_enemyBullets[ENEMY_BULLET_MAX] = {};
 	static const int BOSS_MAX = 3;
 	int m_bossIndex = 0;			//今、何体目か(0〜2)。
