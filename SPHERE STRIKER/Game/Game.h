@@ -27,8 +27,6 @@ public:
 private:
 	ModelRender m_modelRender;
 	PhysicsStaticObject m_physicsStaticObject;
-	Vector3 m_pos;
-	bool m_isDebugDraw = false;
 	EnGameState m_state = enGameState_Play;
 	FontRender m_fontRender;
 	SpriteRender m_clearSprite;
@@ -43,6 +41,8 @@ private:
 	FontRender m_lifeFont;
 	FontRender m_bossHpFont;
 	FontRender m_turboFont;
+	FontRender m_shieldFont;
+	int m_displayedShield = -1;	//今表示しているシールドの状態(変わった時だけ作り直す)。
 	int m_displayedTurbo = -1;	//今表示しているターボの状態(変わった時だけ作り直す)。
 	int m_displayedBossHp = -1;	//今表示しているボスのHP(変わった時だけ作り直す)。
 	int m_displayedLife = -1;	//今、表示しているライフ(変わった時だけ作り直す)。

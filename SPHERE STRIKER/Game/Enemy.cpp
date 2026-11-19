@@ -28,7 +28,7 @@ namespace {
 	const float BOSS_RAGE_RATE = 1.3f;		//怒りモード(HP半分以下)の、速さの倍率。
 
 	//デスキューブ(1体目)の調整値。
-	const float BOSS1_APPROACH_SPEED = 200.0f;	//近づく速さ。
+	const float BOSS1_APPROACH_SPEED = 170.0f;	//近づく速さ。
 	const float BOSS1_WINDUP_TIME = 0.5f;		//突撃前の予備動作(秒)。
 	const float BOSS1_CHARGE_SPEED = 700.0f;	//突撃の速さ。
 	const float BOSS1_CHARGE_TIME = 0.9f;		//突撃が続く時間(秒)。
@@ -42,8 +42,8 @@ namespace {
 	const float BOSS2_MOVE_SPEED = 110.0f;			//近づく・離れる速さ。
 	const float BOSS2_STRAFE_SPEED = 200.0f;		//横に動く速さ。
 	const float BOSS2_STRAFE_SWITCH = 2.0f;			//横に動く向きを変える間隔(秒)。
-	const float BOSS2_SHOT_INTERVAL = 3.0f;			//弾を撃つ間隔(秒)。
-	const float BOSS2_BULLET_SPEED = 500.0f;		//通常の弾の速さ。
+	const float BOSS2_SHOT_INTERVAL = 5.0f;			//弾を撃つ間隔(秒)。
+	const float BOSS2_BULLET_SPEED = 600.0f;		//通常の弾の速さ。
 	const float BOSS2_FAST_BULLET_SPEED = 900.0f;	//速い弾の速さ。
 	const int BOSS2_PATTERN_COUNT = 4;				//弾のパターンの数。
 	const int BOSS2_RING_COUNT = 6;					//円形に撃つ弾の数。
@@ -51,7 +51,7 @@ namespace {
 	//ブラッドコング(3体目)の調整値。
 	const float BOSS3_RUN_SPEED = 300.0f;			//走る速さ。
 	const float BOSS3_MELEE_START = 300.0f;			//この距離まで近づいたら殴る。
-	const float BOSS3_MELEE_HIT_RANGE = 380.0f;		//殴った瞬間に、この距離内ならやられる。
+	const float BOSS3_MELEE_HIT_RANGE = 350.0f;		//殴った瞬間に、この距離内ならやられる。
 	const float BOSS3_APPROACH_LIMIT = 4.0f;		//近づけないときは、この秒数で弾に切り替える。
 	const float BOSS3_MELEE_WINDUP = 0.6f;			//殴る前の予備動作(秒)。
 	const float BOSS3_MELEE_TIME = 1.2f;			//殴る行動の全体の長さ(秒)。

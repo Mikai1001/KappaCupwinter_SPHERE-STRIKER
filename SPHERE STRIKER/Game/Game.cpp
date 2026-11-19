@@ -58,6 +58,9 @@ bool Game::Start()
 	m_fontRender.SetPosition(Vector3(-200.0f, 0.0f, 0.0f));
 	m_fontRender.SetScale(2.0f);
 
+	m_shieldFont.SetPosition(Vector3(-600.0f, -200.0f, 0.0f));
+	m_shieldFont.SetScale(1.0f);
+
 	m_clearSprite.Init("Assets/sprite/Gameclear.DDS", 1920.0f, 1080.0f);
 	m_clearSprite.Update();
 	m_gameOverSprite.Init("Assets/sprite/Gameover.DDS", 1920.0f, 1080.0f);
@@ -206,6 +209,36 @@ void Game::Update()
 				m_turboFont.SetText(text);
 			}
 		}
+
+		//シールドの表示。状態が変わった時だけ作り直す。
+		if (player != nullptr) {
+			int code;	//100=シールド中、0〜8=使えるようになるまでの進み具合(8で使える)。
+			if (player->IsShielding()) {
+				code = 100;
+			}
+			else {
+				code = static_cast<int>(player->GetShieldReadyRatio() * 8.0f);
+			}
+			if (code != m_displayedShield) {
+				m_displayedShield = code;
+				if (code == 100) {
+					m_shieldFont.SetText(L"SHIELD !!");
+				}
+				else if (code >= 8) {
+					m_shieldFont.SetText(L"SHIELD READY");
+				}
+				else {
+					wchar_t text[32] = L"SHIELD [";
+					int len = 8;
+					for (int i = 0; i < 8; i++) {
+						text[len++] = (i < code) ? L'#' : L'-';
+					}
+					text[len++] = L']';
+					text[len] = L'\0';
+					m_shieldFont.SetText(text);
+				}
+			}
+		}
 	}
 
 	//ボスのHPの表示。変わった時だけ作り直す。
@@ -265,6 +298,8 @@ void Game::Render(RenderContext& rc)
 	m_bossHpFont.Draw(rc);		//ボスのHP。
 
 	m_turboFont.Draw(rc);		//ターボのゲージ。
+
+	m_shieldFont.Draw(rc);		//シールドの状態。
 
     if (m_state == enGameState_GameOver) {
 		m_gameOverSprite.Draw(rc);

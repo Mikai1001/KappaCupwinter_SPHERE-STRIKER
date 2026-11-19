@@ -20,6 +20,13 @@ namespace {
 
 	const float INVINCIBLE_TIME = 1.5f;		//ダメージを受けたあとの無敵時間(秒)。
 
+	const float SHIELD_TIME = 1.2f;			//シールドが続く時間(秒)。
+	const float SHIELD_COOLDOWN = 6.0f;		//使ったあと、次に使えるまでの時間(秒)。
+	const float SHIELD_MOVE_RATE = 0.5f;	//シールド中の、移動の速さの倍率。
+	const float SHIELD_HEIGHT = 10.0f;		//シールドを出す高さ(足元から)。
+	const float SHIELD_FRONT = 60.0f;		//シールドを、前に出す距離(0なら体の中心)。
+	const float SHIELD_SCALE = 1.0f;		//シールドの大きさの倍率。
+
 	//スティックの向き(カメラから見た前後左右)と、倒し具合(0〜1)を取る。
 	Vector3 GetStickDirection(float& tilt)
 	{
@@ -55,6 +62,10 @@ Player::Player()
 
 	//キャラクターコントローラーの初期化。
 	characterController.Init(25.0f, 75.0f, position);
+
+	//シールドのモデル。ファイル名は、実際のものに合わせて直す。
+	m_shieldRender.Init("Assets/modelData/shield.tkm");
+	m_shieldRender.SetScale(Vector3(SHIELD_SCALE, SHIELD_SCALE, SHIELD_SCALE));
 }
 
 Player::~Player()
@@ -73,15 +84,27 @@ void Player::Update()
 	if (isStop) {
 		return;
 	}
-	Shoot();
+	UpdateShield(dt);
+	if (m_shieldTimer <= 0.0f) {
+		Shoot();	//シールド中は、弾が撃てない。
+	}
 	UpdateTurbo(dt);
 	Move(dt);
 	Rotation(dt);
 	modelRender.Update();
+
+	//シールド中は、ダメージを受けない(弾も、体当たりも、殴りも防ぐ)。
+	if (m_shieldTimer > 0.0f) {
+		return;
+	}
 }
 
 void Player::Damage()
 {
+	//シールド中は、ダメージを受けない(弾も、体当たりも、殴りも防ぐ)。
+	if (m_shieldTimer > 0.0f) {
+		return;
+	}
 	//無敵中、またはすでにやられているときは、何もしない。
 	//(ターボ中でも、ダメージは受ける。)
 	if (m_invincibleTimer > 0.0f || isDead) {
@@ -139,7 +162,7 @@ void Player::UpdateTurbo(float dt)
 		return;
 	}
 
-	const bool pressed = g_pad[0]->IsPress(enButtonB);
+	const bool pressed = g_pad[0]->IsPress(enButtonB) && m_shieldTimer <= 0.0f;
 	if (pressed && m_turboCooldown <= 0.0f) {
 		//ボタンを押している間、ためる。
 		m_isCharging = true;
@@ -188,6 +211,10 @@ void Player::Move(float dt)
 		}
 		target = dir * speed;
 		rate = (tilt > 0.0f) ? MOVE_ACCEL : MOVE_DECEL;
+
+		if (m_shieldTimer > 0.0f) {
+			speed *= SHIELD_MOVE_RATE;
+		}
 	}
 
 	//目標の速度に向かって、少しずつ近づける(加速・減速)。
@@ -215,6 +242,48 @@ void Player::Move(float dt)
 
 	position = characterController.Execute(moveSpeed, dt);
 	modelRender.SetPosition(position);
+}
+
+void Player::UpdateShield(float dt)
+{
+	if (m_shieldCooldown > 0.0f) {
+		m_shieldCooldown -= dt;
+	}
+
+	//シールド中: 時間を減らして、終わったら待ち時間へ。
+	if (m_shieldTimer > 0.0f) {
+		m_shieldTimer -= dt;
+		if (m_shieldTimer <= 0.0f) {
+			m_shieldTimer = 0.0f;
+			m_shieldCooldown = SHIELD_COOLDOWN;
+			return;
+		}
+		//シールドを、プレイヤーの位置に合わせる。
+		Vector3 forward = Vector3::AxisZ;
+		rotation.Apply(forward);
+		Vector3 pos = position + forward * SHIELD_FRONT;
+		pos.y += SHIELD_HEIGHT;
+		m_shieldRender.SetPosition(pos);
+		m_shieldRender.SetRotation(rotation);
+		m_shieldRender.Update();
+		return;
+	}
+
+	//Rボタンで、シールドを張る(ターボ中と、待ち時間中は使えない)。
+	if (g_pad[0]->IsTrigger(enButtonRB1) && m_shieldCooldown <= 0.0f && m_turboTimer <= 0.0f) {
+		m_shieldTimer = SHIELD_TIME;
+		//ためている途中なら、やめる(離した時に、ターボが出ないように)。
+		m_isCharging = false;
+		m_chargeTimer = 0.0f;
+	}
+}
+
+float Player::GetShieldReadyRatio() const
+{
+	if (m_shieldCooldown <= 0.0f) {
+		return 1.0f;
+	}
+	return 1.0f - m_shieldCooldown / SHIELD_COOLDOWN;
 }
 
 void Player::Rotation(float dt)
@@ -252,6 +321,14 @@ void Player::Rotation(float dt)
 
 void Player::Render(RenderContext& rc)
 {
+	//シールド中は、モデルを出す。終わる直前は、点滅して知らせる。
+	if (m_shieldTimer > 0.0f) {
+		bool blink = (m_shieldTimer < 0.4f) && (static_cast<int>(m_shieldTimer * 15.0f) % 2 == 0);
+		if (!blink) {
+			m_shieldRender.Draw(rc);
+		}
+	}
+
 	//無敵中は、0.1秒ごとに消えたり出たりする。
 	if (m_invincibleTimer > 0.0f && static_cast<int>(m_invincibleTimer * 10.0f) % 2 == 0) {
 		return;

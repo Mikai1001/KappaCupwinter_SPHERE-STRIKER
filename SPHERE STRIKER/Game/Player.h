@@ -34,6 +34,10 @@ public:
 	float GetChargeRatio() const { return m_chargeRatio; }			//ためた割合(0〜1)。
 	bool IsTurbo() const { return m_turboTimer > 0.0f; }			//ターボ中か。
 	float GetTurboCooldown() const { return m_turboCooldown; }		//次のためまでの残り時間(秒)。
+	//シールド関係。
+	void UpdateShield(float dt);
+	bool IsShielding() const { return m_shieldTimer > 0.0f; }
+	float GetShieldReadyRatio() const;			//使えるまでの割合(0〜1。1なら使える)。
 
 	//メンバ変数。
 	Bullet* m_bullets[3] = { nullptr, nullptr, nullptr };
@@ -55,4 +59,8 @@ public:
 	float m_chargeRatio = 0.0f;			//ためた割合(0〜1)。
 	bool m_isCharging = false;			//ためている最中か。
 	float m_tilt = 0.0f;				//前かがみの角度(ラジアン)。
+	ModelRender m_shieldRender;			//シールドのモデル。
+	float m_shieldTimer = 0.0f;			//シールドの残り時間(秒)。
+	float m_shieldCooldown = 0.0f;		//次に使えるまでの時間(秒)。
+
 };
