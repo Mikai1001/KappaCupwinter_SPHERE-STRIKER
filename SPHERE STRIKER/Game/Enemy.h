@@ -58,6 +58,7 @@ private:
 	void FireRing(int count, float speed = 500.0f);							//全方向に円形に撃つ。
 	void PlayAnimation();
 	void CheckHit();
+	void HitPlayer();	//プレイヤーに、ダメージを与えて、はじく。
 
 	static int s_aliveCount;
 

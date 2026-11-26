@@ -24,8 +24,11 @@ namespace {
 	const float SHIELD_COOLDOWN = 6.0f;		//使ったあと、次に使えるまでの時間(秒)。
 	const float SHIELD_MOVE_RATE = 0.5f;	//シールド中の、移動の速さの倍率。
 	const float SHIELD_HEIGHT = 10.0f;		//シールドを出す高さ(足元から)。
-	const float SHIELD_FRONT = 60.0f;		//シールドを、前に出す距離(0なら体の中心)。
+	const float SHIELD_FRONT = 0.0f;		//シールドを、前に出す距離(0なら体の中心)。
 	const float SHIELD_SCALE = 1.0f;		//シールドの大きさの倍率。
+
+	const float KNOCK_SPEED = 900.0f;		//はじかれる最初の速さ。
+	const float KNOCK_TIME = 0.3f;			//はじかれている時間(秒)。
 
 	//スティックの向き(カメラから見た前後左右)と、倒し具合(0〜1)を取る。
 	Vector3 GetStickDirection(float& tilt)
@@ -97,6 +100,11 @@ void Player::Update()
 	if (m_shieldTimer > 0.0f) {
 		return;
 	}
+
+	//はじかれている時間を減らす。
+	if (m_knockTimer > 0.0f) {
+		m_knockTimer -= dt;
+	}
 }
 
 void Player::Damage()
@@ -106,7 +114,6 @@ void Player::Damage()
 		return;
 	}
 	//無敵中、またはすでにやられているときは、何もしない。
-	//(ターボ中でも、ダメージは受ける。)
 	if (m_invincibleTimer > 0.0f || isDead) {
 		return;
 	}
@@ -162,7 +169,7 @@ void Player::UpdateTurbo(float dt)
 		return;
 	}
 
-	const bool pressed = g_pad[0]->IsPress(enButtonB) && m_shieldTimer <= 0.0f;
+	const bool pressed = g_pad[0]->IsPress(enButtonB) && m_shieldTimer <= 0.0f && m_knockTimer <= 0.0f;
 	if (pressed && m_turboCooldown <= 0.0f) {
 		//ボタンを押している間、ためる。
 		m_isCharging = true;
@@ -192,58 +199,6 @@ void Player::UpdateTurbo(float dt)
 	m_chargeRatio = m_chargeTimer / CHARGE_TIME;
 }
 
-void Player::Move(float dt)
-{
-	float tilt = 0.0f;
-	Vector3 dir = GetStickDirection(tilt);
-
-	//目標の速度と、加速の強さを決める。
-	Vector3 target;
-	float rate;
-	if (m_turboTimer > 0.0f) {
-		target = m_dashDir * TURBO_SPEED;
-		rate = TURBO_ACCEL;
-	}
-	else {
-		float speed = MOVE_SPEED * tilt;
-		if (m_isCharging) {
-			speed *= CHARGE_MOVE_RATE;
-		}
-		target = dir * speed;
-		rate = (tilt > 0.0f) ? MOVE_ACCEL : MOVE_DECEL;
-
-		if (m_shieldTimer > 0.0f) {
-			speed *= SHIELD_MOVE_RATE;
-		}
-	}
-
-	//目標の速度に向かって、少しずつ近づける(加速・減速)。
-	Vector3 diff = target - m_velocityXZ;
-	float diffLen = diff.Length();
-	float maxStep = rate * dt;
-	if (diffLen <= maxStep) {
-		m_velocityXZ = target;
-	}
-	else {
-		diff *= maxStep / diffLen;
-		m_velocityXZ += diff;
-	}
-
-	moveSpeed.x = m_velocityXZ.x;
-	moveSpeed.z = m_velocityXZ.z;
-
-	//地面にいるときは落下速度を0に、空中なら重力を加える。
-	if (characterController.IsOnGround()) {
-		moveSpeed.y = 0.0f;
-	}
-	else {
-		moveSpeed.y -= 5.0f;
-	}
-
-	position = characterController.Execute(moveSpeed, dt);
-	modelRender.SetPosition(position);
-}
-
 void Player::UpdateShield(float dt)
 {
 	if (m_shieldCooldown > 0.0f) {
@@ -269,12 +224,103 @@ void Player::UpdateShield(float dt)
 		return;
 	}
 
-	//Rボタンで、シールドを張る(ターボ中と、待ち時間中は使えない)。
-	if (g_pad[0]->IsTrigger(enButtonRB1) && m_shieldCooldown <= 0.0f && m_turboTimer <= 0.0f) {
+	//Rボタンで、シールドを張る(ターボ中、待ち時間中、はじかれている間は使えない)。
+	if (g_pad[0]->IsTrigger(enButtonRB1) && m_shieldCooldown <= 0.0f
+		&& m_turboTimer <= 0.0f && m_knockTimer <= 0.0f) {
 		m_shieldTimer = SHIELD_TIME;
 		//ためている途中なら、やめる(離した時に、ターボが出ないように)。
 		m_isCharging = false;
 		m_chargeTimer = 0.0f;
+	}
+}
+
+float Player::GetTurboRemainRatio() const
+{
+	return m_turboTimer / TURBO_TIME;
+}
+
+void Player::Move(float dt)
+{
+	if (m_knockTimer > 0.0f) {
+		//はじかれている間は、スティックが効かない。だんだん遅くなる。
+		m_velocityXZ = m_knockDir * (KNOCK_SPEED * (m_knockTimer / KNOCK_TIME));
+	}
+	else {
+		float tilt = 0.0f;
+		Vector3 dir = GetStickDirection(tilt);
+
+		//目標の速度と、加速の強さを決める。
+		Vector3 target;
+		float rate;
+		if (m_turboTimer > 0.0f) {
+			target = m_dashDir * TURBO_SPEED;
+			rate = TURBO_ACCEL;
+		}
+		else {
+			float speed = MOVE_SPEED * tilt;
+			if (m_isCharging) {
+				speed *= CHARGE_MOVE_RATE;
+			}
+			if (m_shieldTimer > 0.0f) {
+				speed *= SHIELD_MOVE_RATE;
+			}
+			target = dir * speed;
+			rate = (tilt > 0.0f) ? MOVE_ACCEL : MOVE_DECEL;
+		}
+
+		//目標の速度に向かって、少しずつ近づける(加速・減速)。
+		Vector3 diff = target - m_velocityXZ;
+		float diffLen = diff.Length();
+		float maxStep = rate * dt;
+		if (diffLen <= maxStep) {
+			m_velocityXZ = target;
+		}
+		else {
+			diff *= maxStep / diffLen;
+			m_velocityXZ += diff;
+		}
+	}
+
+	moveSpeed.x = m_velocityXZ.x;
+	moveSpeed.z = m_velocityXZ.z;
+
+	//地面にいるときは落下速度を0に、空中なら重力を加える。
+	if (characterController.IsOnGround()) {
+		moveSpeed.y = 0.0f;
+	}
+	else {
+		moveSpeed.y -= 5.0f;
+	}
+
+	position = characterController.Execute(moveSpeed, dt);
+	modelRender.SetPosition(position);
+}
+
+void Player::Knockback(const Vector3& fromPos)
+{
+	//すでにはじかれている最中や、やられたあとは、何もしない。
+	if (m_knockTimer > 0.0f || isDead) {
+		return;
+	}
+	//敵から離れる向き(横方向だけ)。
+	Vector3 dir = position - fromPos;
+	dir.y = 0.0f;
+	if (dir.LengthSq() < 0.0001f) {
+		//ぴったり重なっている時は、向いている方向の、後ろへ。
+		dir = Vector3::AxisZ;
+		rotation.Apply(dir);
+		dir *= -1.0f;
+	}
+	dir.Normalize();
+	m_knockDir = dir;
+	m_knockTimer = KNOCK_TIME;
+
+	//ためとターボは、中断する。
+	m_isCharging = false;
+	m_chargeTimer = 0.0f;
+	if (m_turboTimer > 0.0f) {
+		m_turboTimer = 0.0f;
+		m_turboCooldown = TURBO_COOLDOWN;
 	}
 }
 
@@ -289,7 +335,7 @@ float Player::GetShieldReadyRatio() const
 void Player::Rotation(float dt)
 {
 	//動いているときだけ、進行方向を向く。
-	if (m_velocityXZ.LengthSq() > 1.0f) {
+	if (m_velocityXZ.LengthSq() > 1.0f && m_knockTimer <= 0.0f) {
 		rotation.SetRotationYFromDirectionXZ(m_velocityXZ);
 	}
 

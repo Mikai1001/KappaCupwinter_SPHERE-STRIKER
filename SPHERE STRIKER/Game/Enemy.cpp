@@ -177,7 +177,7 @@ void Enemy::Update()
 	Vector3 diff = m_player->position - m_position;
 	diff.y = 0.0f;
 	if (m_state != enState_Jump && diff.Length() < m_touchRadius) {
-		m_player->Damage();
+		HitPlayer();
 	}
 
 	CheckHit();	//倒されると自分を消すので、最後に呼ぶ。
@@ -303,7 +303,7 @@ void Enemy::ThinkBoss3(const Vector3& toPlayer, float dist)
 		if (!m_actionDone && m_stateTimer > BOSS3_MELEE_WINDUP) {
 			m_actionDone = true;
 			if (dist < BOSS3_MELEE_HIT_RANGE) {
-				m_player->Damage();
+				HitPlayer();
 			}
 		}
 		if (m_stateTimer > BOSS3_MELEE_TIME) {
@@ -352,7 +352,7 @@ void Enemy::ThinkBoss3(const Vector3& toPlayer, float dist)
 		m_moveSpeed.y = -BOSS3_SLAM_FALL_SPEED;
 		if (m_stateTimer > 0.1f && m_characterController.IsOnGround()) {
 			if (dist < BOSS3_SLAM_HIT_RANGE) {
-				m_player->Damage();
+				HitPlayer();
 			}
 			ChangeState(enState_Recover);
 			m_actionDone = true;	//Recoverで「長い隙」の目印に使う。
@@ -468,6 +468,13 @@ void Enemy::PlayAnimation()
 		m_modelRender.PlayAnimation(enAnimationClip_Attack);
 		break;
 	}
+}
+
+//プレイヤーに、ダメージを与えて、後ろへはじく。
+void Enemy::HitPlayer()
+{
+	m_player->Damage();				//シールド中や無敵中は、ダメージは入らない。
+	m_player->Knockback(m_position);	//でも、はじくのは、どの場合も行う。
 }
 
 void Enemy::CheckHit()

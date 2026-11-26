@@ -34,6 +34,11 @@ public:
 	float GetChargeRatio() const { return m_chargeRatio; }			//ためた割合(0〜1)。
 	bool IsTurbo() const { return m_turboTimer > 0.0f; }			//ターボ中か。
 	float GetTurboCooldown() const { return m_turboCooldown; }		//次のためまでの残り時間(秒)。
+	float GetTurboRemainRatio() const;		//ターボの残り(0〜1)。
+	//はじかれる動き。
+	void Knockback(const Vector3& fromPos);		//fromPos(敵の位置)から、離れる向きにはじかれる。
+	bool IsKnockback() const { return m_knockTimer > 0.0f; }
+
 	//シールド関係。
 	void UpdateShield(float dt);
 	bool IsShielding() const { return m_shieldTimer > 0.0f; }
@@ -62,5 +67,6 @@ public:
 	ModelRender m_shieldRender;			//シールドのモデル。
 	float m_shieldTimer = 0.0f;			//シールドの残り時間(秒)。
 	float m_shieldCooldown = 0.0f;		//次に使えるまでの時間(秒)。
-
+	Vector3 m_knockDir;					//はじかれる向き。
+	float m_knockTimer = 0.0f;			//はじかれている残り時間(秒)。
 };
