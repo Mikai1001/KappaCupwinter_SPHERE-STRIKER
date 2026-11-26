@@ -117,7 +117,9 @@ bool Game::Start()
 	//当たり判定を線で表示する(確認用)。
 	//PhysicsWorld::GetInstance()->EnableDrawDebugWireFrame();
 
-	m_skycube = NewGO<SkyCube>(1);
+	m_skycube = NewGO<SkyCube>(0);
+	m_skycube->SetType(enSkyCubeType_Night);
+	m_skycube->SetScale(800.0f);
 	return true;
 }
 
@@ -177,6 +179,7 @@ void Game::FireEnemyBullet(const Vector3& pos, const Vector3& dir, float speed)
 
 void Game::Update()
 {
+	m_skycube->SetPosition(player->position);
 	//ゲームの状態を決める。
 	if (m_state == enGameState_Play) {
 		if (player->isDead) {

@@ -25,10 +25,10 @@ namespace {
 	const float SHIELD_MOVE_RATE = 0.5f;	//シールド中の、移動の速さの倍率。
 	const float SHIELD_HEIGHT = 10.0f;		//シールドを出す高さ(足元から)。
 	const float SHIELD_FRONT = 0.0f;		//シールドを、前に出す距離(0なら体の中心)。
-	const float SHIELD_SCALE = 1.0f;		//シールドの大きさの倍率。
+	const float SHIELD_SCALE = 2.0f;		//シールドの大きさの倍率。
 
-	const float KNOCK_SPEED = 900.0f;		//はじかれる最初の速さ。
-	const float KNOCK_TIME = 0.3f;			//はじかれている時間(秒)。
+	const float KNOCK_SPEED = 2000.0f;		//はじかれる最初の速さ。
+	const float KNOCK_TIME = 0.5f;			//はじかれている時間(秒)。
 
 	//スティックの向き(カメラから見た前後左右)と、倒し具合(0〜1)を取る。
 	Vector3 GetStickDirection(float& tilt)
