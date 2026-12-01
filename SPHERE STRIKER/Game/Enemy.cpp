@@ -137,6 +137,15 @@ void Enemy::Update()
 	}
 	float deltaTime = g_gameTime->GetFrameDeltaTime();
 
+	//開始の演出中は、動かず、攻撃もしない(重力だけ効かせる)。タイマーも進めない。
+	if (m_game != nullptr && m_game->IsIntro()) {
+		m_moveSpeed.x = 0.0f;
+		m_moveSpeed.z = 0.0f;
+		ApplyMove();
+		m_modelRender.Update();
+		return;
+	}
+
 	//HPが半分以下になったら、怒りモード(動きも、攻撃の間隔も速くなる)。
 	if (m_rage == 1.0f && m_hp * 2 <= m_maxhp) {
 		m_rage = BOSS_RAGE_RATE;

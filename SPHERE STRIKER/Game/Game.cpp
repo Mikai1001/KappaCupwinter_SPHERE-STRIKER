@@ -15,6 +15,10 @@ namespace {
 	const int BOSS_SPAWN_POINT_COUNT = sizeof(BOSS_SPAWN_POINTS) / sizeof(BOSS_SPAWN_POINTS[0]);
 	const int PLAYER_LIFE = 3;	//プレイヤーのライフ。
 
+	//開始の演出。
+	const float INTRO_WAIT = 2.5f;			//ゲーム開始から、戦闘が始まる(「訓練開始」が出る)まで(秒)。
+	const float START_BANNER_TIME = 1.0f;	//「訓練開始」を出しておく時間(秒)。
+
 	//ライフのハートの、位置と大きさ。
 	const float UI_LIFE_X = -560.0f;
 	const float UI_LIFE_Y = -300.0f;
@@ -67,9 +71,10 @@ bool Game::Start()
 		m_modelRender.GetModel().GetWorldMatrix()
 	);
 
-	//プレイヤー。
+	//プレイヤー。開始の演出が終わるまで、操作できない。
 	player = NewGO<Player>(0, "player");
 	player->SetMaxLife(PLAYER_LIFE);
+	player->isLocked = true;
 
 	//ライフのハート。
 	m_lifeIconCount = player->GetMaxLife();
@@ -114,6 +119,11 @@ bool Game::Start()
 	m_shieldFont.SetPosition(Vector3(-600.0f, -170.0f, 0.0f));
 	m_shieldFont.SetScale(1.0f);
 
+	//「訓練開始」の画像。
+	m_startBanner.Init("Assets/sprite/result_start.DDS", UI_BANNER_W, UI_BANNER_H);
+	m_startBanner.SetPosition(Vector3(0.0f, UI_BANNER_Y, 0.0f));
+	m_startBanner.Update();
+
 	//終了画面の画像。「訓練完了」「訓練失敗」、選択肢、選んでいる印。
 	m_clearBanner.Init("Assets/sprite/result_clear.DDS", UI_BANNER_W, UI_BANNER_H);
 	m_clearBanner.SetPosition(Vector3(0.0f, UI_BANNER_Y, 0.0f));
@@ -144,6 +154,7 @@ bool Game::Start()
 	m_skycube = NewGO<SkyCube>(0);
 	m_skycube->SetType(enSkyCubeType_Night);
 	m_skycube->SetScale(600.0f);
+
 	return true;
 }
 
@@ -203,7 +214,23 @@ void Game::FireEnemyBullet(const Vector3& pos, const Vector3& dir, float speed)
 
 void Game::Update()
 {
-	if (m_state == enGameState_Play) {
+	const float dt = g_gameTime->GetFrameDeltaTime();
+
+	if (m_state == enGameState_Intro) {
+		//開始の演出。この間は、プレイヤーも敵も、動けず、ダメージも受けない。
+		m_introTimer += dt;
+		if (m_introTimer >= INTRO_WAIT) {
+			//「訓練開始」と出て、戦闘が始まる。
+			m_state = enGameState_Play;
+			m_startBannerTimer = START_BANNER_TIME;
+			player->isLocked = false;
+		}
+	}
+	else if (m_state == enGameState_Play) {
+		if (m_startBannerTimer > 0.0f) {
+			m_startBannerTimer -= dt;
+		}
+
 		//ゲームの状態を決める。
 		if (player->isDead) {
 			//ゲームオーバー: プレイヤーが倒れる。
@@ -214,7 +241,7 @@ void Game::Update()
 		}
 		else if (m_isWaitingNext) {
 			//次のボスが出るまで、2秒待つ。
-			m_nextTimer -= g_gameTime->GetFrameDeltaTime();
+			m_nextTimer -= dt;
 			if (m_nextTimer <= 0.0f) {
 				m_isWaitingNext = false;
 				SpawnBoss(m_bossIndex);
@@ -240,7 +267,7 @@ void Game::Update()
 	}
 	else {
 		//終了画面。少し間をおいて、選択肢を出す。
-		m_endTimer += g_gameTime->GetFrameDeltaTime();
+		m_endTimer += dt;
 		if (m_endTimer >= END_MENU_DELAY) {
 			//上下(十字キー、またはスティック)で選ぶ。
 			float stickY = g_pad[0]->GetLStickYF();
@@ -399,8 +426,14 @@ void Game::Render(RenderContext& rc)
 		}
 	}
 
+	//戦闘が始まった直後は、「訓練開始」を出す。
+	if ((m_state == enGameState_Intro && m_introTimer >= 0.5f) ||
+		(m_state == enGameState_Play && m_startBannerTimer > 0.0f)) {
+		m_startBanner.Draw(rc);
+	}
+
 	//終了画面。「訓練完了」「訓練失敗」のあとに、選択肢を出す。
-	if (m_state != enGameState_Play) {
+	if (m_state == enGameState_Clear || m_state == enGameState_GameOver) {
 		if (m_endTimer >= END_BANNER_DELAY) {
 			if (m_state == enGameState_Clear) {
 				m_clearBanner.Draw(rc);

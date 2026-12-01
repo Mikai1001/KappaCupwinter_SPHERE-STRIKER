@@ -87,6 +87,21 @@ void Player::Update()
 	if (m_invincibleTimer > 0.0f) {
 		m_invincibleTimer -= dt;
 	}
+	//開始の演出中などは、操作できない(重力だけ効かせる)。
+	if (isLocked) {
+		moveSpeed.x = 0.0f;
+		moveSpeed.z = 0.0f;
+		if (characterController.IsOnGround()) {
+			moveSpeed.y = 0.0f;
+		}
+		else {
+			moveSpeed.y -= 5.0f;
+		}
+		position = characterController.Execute(moveSpeed, dt);
+		modelRender.SetPosition(position);
+		modelRender.Update();
+		return;
+	}
 	if (isStop) {
 		return;
 	}
@@ -118,6 +133,10 @@ void Player::Update()
 
 void Player::Damage()
 {
+	//開始の演出中は、ダメージを受けない。
+	if (isLocked) {
+		return;
+	}
 	//シールド中は、ダメージを受けない(弾も、体当たりも、殴りも防ぐ)。
 	if (m_shieldTimer > 0.0f) {
 		return;

@@ -2,6 +2,7 @@
 #include "Level3DRender/LevelRender.h"
 
 enum EnGameState {
+	enGameState_Intro,		//開始の演出(動けない、ダメージも受けない)。
 	enGameState_Play,
 	enGameState_Clear,
 	enGameState_GameOver,
@@ -22,6 +23,7 @@ public:
 	void Cleanup();
 	void FireEnemyBullet(const Vector3& pos, const Vector3& dir, float speed = 500.0f);
 	bool KillEnemyBulletNear(const Vector3& pos, float radius);
+	bool IsIntro() const { return m_state == enGameState_Intro; }	//開始の演出中か。
 
 	Player* player = nullptr;
 
@@ -31,7 +33,12 @@ private:
 	PhysicsStaticObject m_physicsStaticObject;
 	SkyCube* m_skycube = nullptr;
 	GameCamera* m_gameCamera = nullptr;
-	EnGameState m_state = enGameState_Play;
+	EnGameState m_state = enGameState_Intro;
+
+	//開始の演出。
+	float m_introTimer = 0.0f;			//ゲームが始まってからの時間(秒)。
+	float m_startBannerTimer = 0.0f;	//「訓練開始」を出しておく残り時間(秒)。
+	SpriteRender m_startBanner;			//「訓練開始」。
 
 	//敵の弾(使い回し)。
 	static const int ENEMY_BULLET_MAX = 16;
