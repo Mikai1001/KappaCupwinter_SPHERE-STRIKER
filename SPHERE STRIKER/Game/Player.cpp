@@ -15,7 +15,7 @@ namespace {
 	const float TURBO_COOLDOWN = 2.0f;		//ターボのあと、次のためができない時間(秒)。
 
 	const float TILT_MOVE = 0.25f;			//動いている時の、前かがみの角度(ラジアン。約14度)。
-	const float TILT_TURBO = 0.6f;			//ターボ中の、前かがみの角度(約34度)。
+	const float TILT_TURBO = 0.8f;			//ターボ中の、前かがみの角度(約34度)。
 	const float TILT_FOLLOW = 10.0f;		//傾きが変わる速さ。
 
 	const float INVINCIBLE_TIME = 1.5f;		//ダメージを受けたあとの無敵時間(秒)。

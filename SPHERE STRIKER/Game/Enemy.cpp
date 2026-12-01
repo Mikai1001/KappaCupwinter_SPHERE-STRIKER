@@ -42,14 +42,14 @@ namespace {
 	const float BOSS2_MOVE_SPEED = 110.0f;			//近づく・離れる速さ。
 	const float BOSS2_STRAFE_SPEED = 300.0f;		//横に動く速さ。
 	const float BOSS2_STRAFE_SWITCH = 2.0f;			//横に動く向きを変える間隔(秒)。
-	const float BOSS2_SHOT_INTERVAL = 4.0f;			//弾を撃つ間隔(秒)。
+	const float BOSS2_SHOT_INTERVAL = 2.0f;			//弾を撃つ間隔(秒)。
 	const float BOSS2_BULLET_SPEED = 700.0f;		//通常の弾の速さ。
 	const float BOSS2_FAST_BULLET_SPEED = 1000.0f;	//速い弾の速さ。
 	const int BOSS2_PATTERN_COUNT = 4;				//弾のパターンの数。
 	const int BOSS2_RING_COUNT = 6;					//円形に撃つ弾の数。
 
 	//ブラッドコング(3体目)の調整値。
-	const float BOSS3_RUN_SPEED = 500.0f;			//走る速さ。
+	const float BOSS3_RUN_SPEED = 700.0f;			//走る速さ。
 	const float BOSS3_MELEE_START = 300.0f;			//この距離まで近づいたら殴る。
 	const float BOSS3_MELEE_HIT_RANGE = 330.0f;		//殴った瞬間に、この距離内ならやられる。
 	const float BOSS3_APPROACH_LIMIT = 4.0f;		//近づけないときは、この秒数で弾に切り替える。
