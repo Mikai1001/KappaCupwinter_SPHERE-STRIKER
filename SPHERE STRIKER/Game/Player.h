@@ -19,9 +19,13 @@ public:
 	void UpdateTurbo(float dt);
 	//弾を撃つ。
 	void Shoot();
+	void Fall();							//倒れる(ゲームオーバーの時に呼ぶ)。
+	void UpdateDown(float dt);				//倒れている最中の動き。
 
+	bool m_isDown = false;				//倒れているか。
 	bool isDead = false;
 	bool isStop = false;
+	bool isLocked = false;	//操作できない状態(開始の演出中など)。重力だけは効く。
 
 	//ライフ関係。
 	void Damage();						//ダメージを受ける(無敵中は無視)。

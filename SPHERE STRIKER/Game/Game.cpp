@@ -10,29 +10,43 @@
 namespace {
 	//ボスの出現位置。安全だと確認できた場所だけを書く。
 	const Vector3 BOSS_SPAWN_POINTS[] = {
-		Vector3(0.0f, 50.0f, 800.0f),
+		Vector3(0.0f, 50.0f, 2000.0f),
 	};
 	const int BOSS_SPAWN_POINT_COUNT = sizeof(BOSS_SPAWN_POINTS) / sizeof(BOSS_SPAWN_POINTS[0]);
 	const int PLAYER_LIFE = 3;	//プレイヤーのライフ。
 
-	//ライフのハートの、位置と大きさ。画面を見ながら調整する。
-	const float UI_LIFE_X = -560.0f;			//最初のハートの中心のx。
-	const float UI_LIFE_Y = -300.0f;			//ハートのy。
-	const float UI_LIFE_SPACING = 74.0f;		//ハートどうしの間隔。
-	const float UI_LIFE_W = 64.0f;				//ハートの幅。
-	const float UI_LIFE_H = 58.0f;				//ハートの高さ。
+	//ライフのハートの、位置と大きさ。
+	const float UI_LIFE_X = -560.0f;
+	const float UI_LIFE_Y = -300.0f;
+	const float UI_LIFE_SPACING = 74.0f;
+	const float UI_LIFE_W = 64.0f;
+	const float UI_LIFE_H = 58.0f;
 
 	//ボスのHPバー(枠なし)の、位置と大きさ。
-	const float UI_BAR_LEFT = 68.0f;			//赤い部分の、左端のx。
-	const float UI_BAR_Y = 267.0f;				//バーの中心のy。
-	const float UI_BAR_W = 560.0f;				//バーの幅。
-	const float UI_BAR_H = 30.0f;				//バーの高さ。
+	const float UI_BAR_LEFT = 68.0f;		//赤い部分の、左端のx。
+	const float UI_BAR_Y = 267.0f;			//バーの中心のy。
+	const float UI_BAR_W = 560.0f;
+	const float UI_BAR_H = 30.0f;
 
 	//ターボゲージの、位置と大きさ。
-	const float UI_TURBO_X = -592.0f;			//左端のx。
-	const float UI_TURBO_Y = -240.0f;			//中心のy。
-	const float UI_TURBO_W = 240.0f;			//幅。
-	const float UI_TURBO_H = 20.0f;				//高さ。
+	const float UI_TURBO_X = -592.0f;
+	const float UI_TURBO_Y = -240.0f;
+	const float UI_TURBO_W = 240.0f;
+	const float UI_TURBO_H = 20.0f;
+
+	//終了画面(クリア・ゲームオーバー)の、時間と、位置と、大きさ。
+	const float END_BANNER_DELAY = 1.0f;	//終わってから、「訓練完了/失敗」を出すまで(秒)。
+	const float END_MENU_DELAY = 2.2f;		//終わってから、選択肢を出すまで(秒)。
+	const float END_CONFIRM_WAIT = 0.4f;	//選択肢が出てから、決定できるまで(誤操作を防ぐ)。
+	const float UI_BANNER_Y = 150.0f;
+	const float UI_BANNER_W = 640.0f;
+	const float UI_BANNER_H = 160.0f;
+	const float UI_MENU_W = 360.0f;
+	const float UI_MENU_H = 72.0f;
+	const float UI_MENU_RETRY_Y = -30.0f;
+	const float UI_MENU_TITLE_Y = -120.0f;
+	const float UI_CURSOR_X = -230.0f;
+	const float UI_CURSOR_SIZE = 56.0f;
 }
 
 Game::Game()
@@ -78,7 +92,6 @@ bool Game::Start()
 	m_turboBack.SetPosition(Vector3(UI_TURBO_X + UI_TURBO_W * 0.5f, UI_TURBO_Y, 0.0f));
 	m_turboBack.Update();
 	for (int i = 0; i < TURBO_CELL_COUNT; i++) {
-		//すき間が見えるように、少しだけ小さくする。
 		m_turboCells[i].Init("Assets/sprite/bar_fill.DDS", turboCellW - 2.0f, UI_TURBO_H - 4.0f);
 		m_turboCells[i].SetPosition(Vector3(UI_TURBO_X + turboCellW * (i + 0.5f), UI_TURBO_Y, 0.0f));
 		m_turboCells[i].Update();
@@ -101,6 +114,23 @@ bool Game::Start()
 	m_shieldFont.SetPosition(Vector3(-600.0f, -170.0f, 0.0f));
 	m_shieldFont.SetScale(1.0f);
 
+	//終了画面の画像。「訓練完了」「訓練失敗」、選択肢、選んでいる印。
+	m_clearBanner.Init("Assets/sprite/result_clear.DDS", UI_BANNER_W, UI_BANNER_H);
+	m_clearBanner.SetPosition(Vector3(0.0f, UI_BANNER_Y, 0.0f));
+	m_clearBanner.Update();
+	m_failBanner.Init("Assets/sprite/result_fail.DDS", UI_BANNER_W, UI_BANNER_H);
+	m_failBanner.SetPosition(Vector3(0.0f, UI_BANNER_Y, 0.0f));
+	m_failBanner.Update();
+	m_menuRetry.Init("Assets/sprite/menu_retry.DDS", UI_MENU_W, UI_MENU_H);
+	m_menuRetry.SetPosition(Vector3(0.0f, UI_MENU_RETRY_Y, 0.0f));
+	m_menuRetry.Update();
+	m_menuTitle.Init("Assets/sprite/menu_title.DDS", UI_MENU_W, UI_MENU_H);
+	m_menuTitle.SetPosition(Vector3(0.0f, UI_MENU_TITLE_Y, 0.0f));
+	m_menuTitle.Update();
+	m_menuCursor.Init("Assets/sprite/menu_cursor.DDS", UI_CURSOR_SIZE, UI_CURSOR_SIZE);
+	m_menuCursor.SetPosition(Vector3(UI_CURSOR_X, UI_MENU_RETRY_Y, 0.0f));
+	m_menuCursor.Update();
+
 	//カメラ、敵の弾、最初のボス。
 	m_gameCamera = NewGO<GameCamera>(0, "gamecamera");
 	for (int i = 0; i < ENEMY_BULLET_MAX; i++) {
@@ -108,18 +138,12 @@ bool Game::Start()
 	}
 	SpawnBoss(0);
 
-	//クリアとゲームオーバーの画像。
-	m_clearSprite.Init("Assets/sprite/Gameclear.DDS", 1920.0f, 1080.0f);
-	m_clearSprite.Update();
-	m_gameOverSprite.Init("Assets/sprite/Gameover.DDS", 1920.0f, 1080.0f);
-	m_gameOverSprite.Update();
-
 	//当たり判定を線で表示する(確認用)。
 	//PhysicsWorld::GetInstance()->EnableDrawDebugWireFrame();
 
 	m_skycube = NewGO<SkyCube>(0);
-	m_skycube->SetType(enSkyCubeType_SpaceToon_2);
-	m_skycube->SetScale(800.0f);
+	m_skycube->SetType(enSkyCubeType_Night);
+	m_skycube->SetScale(600.0f);
 	return true;
 }
 
@@ -179,12 +203,14 @@ void Game::FireEnemyBullet(const Vector3& pos, const Vector3& dir, float speed)
 
 void Game::Update()
 {
-	m_skycube->SetPosition(player->position);
-	//ゲームの状態を決める。
 	if (m_state == enGameState_Play) {
+		//ゲームの状態を決める。
 		if (player->isDead) {
+			//ゲームオーバー: プレイヤーが倒れる。
 			m_state = enGameState_GameOver;
+			m_endTimer = 0.0f;
 			player->isStop = true;
+			player->Fall();
 		}
 		else if (m_isWaitingNext) {
 			//次のボスが出るまで、2秒待つ。
@@ -198,8 +224,13 @@ void Game::Update()
 			//ボスを倒した。
 			m_bossIndex++;
 			if (m_bossIndex >= BOSS_MAX) {
+				//クリア: カメラが、プレイヤーの正面へ回り込む。
 				m_state = enGameState_Clear;
+				m_endTimer = 0.0f;
 				player->isStop = true;
+				if (m_gameCamera != nullptr) {
+					m_gameCamera->StartClearView();
+				}
 			}
 			else {
 				m_isWaitingNext = true;
@@ -207,13 +238,35 @@ void Game::Update()
 			}
 		}
 	}
+	else {
+		//終了画面。少し間をおいて、選択肢を出す。
+		m_endTimer += g_gameTime->GetFrameDeltaTime();
+		if (m_endTimer >= END_MENU_DELAY) {
+			//上下(十字キー、またはスティック)で選ぶ。
+			float stickY = g_pad[0]->GetLStickYF();
+			bool up = g_pad[0]->IsTrigger(enButtonUp) || (stickY > 0.6f && m_prevStickY <= 0.6f);
+			bool down = g_pad[0]->IsTrigger(enButtonDown) || (stickY < -0.6f && m_prevStickY >= -0.6f);
+			m_prevStickY = stickY;
+			if (up || down) {
+				m_menuIndex = 1 - m_menuIndex;	//選択肢は2つなので、入れ替えるだけ。
+			}
+			m_menuCursor.SetPosition(Vector3(UI_CURSOR_X,
+				(m_menuIndex == 0) ? UI_MENU_RETRY_Y : UI_MENU_TITLE_Y, 0.0f));
+			m_menuCursor.Update();
 
-	//クリアかゲームオーバーのあと、Aボタンでタイトルに戻る。
-	if (m_state != enGameState_Play && g_pad[0]->IsTrigger(enButtonA)) {
-		Cleanup();
-		DeleteGO(this);
-		NewGO<Title>(0, "title");
-		return;
+			//Aで決定(出た直後は、誤操作を防ぐため、少しだけ受け付けない)。
+			if (m_endTimer >= END_MENU_DELAY + END_CONFIRM_WAIT && g_pad[0]->IsTrigger(enButtonA)) {
+				Cleanup();
+				DeleteGO(this);
+				if (m_menuIndex == 0) {
+					NewGO<Game>(0, "game");		//再戦。
+				}
+				else {
+					NewGO<Title>(0, "title");	//タイトルへ。
+				}
+				return;
+			}
+		}
 	}
 
 	//ライフの表示。
@@ -346,11 +399,20 @@ void Game::Render(RenderContext& rc)
 		}
 	}
 
-	//ゲームオーバー、クリアの画像は、いちばん上に描く。
-	if (m_state == enGameState_GameOver) {
-		m_gameOverSprite.Draw(rc);
-	}
-	else if (m_state == enGameState_Clear) {
-		m_clearSprite.Draw(rc);
+	//終了画面。「訓練完了」「訓練失敗」のあとに、選択肢を出す。
+	if (m_state != enGameState_Play) {
+		if (m_endTimer >= END_BANNER_DELAY) {
+			if (m_state == enGameState_Clear) {
+				m_clearBanner.Draw(rc);
+			}
+			else {
+				m_failBanner.Draw(rc);
+			}
+		}
+		if (m_endTimer >= END_MENU_DELAY) {
+			m_menuRetry.Draw(rc);
+			m_menuTitle.Draw(rc);
+			m_menuCursor.Draw(rc);
+		}
 	}
 }

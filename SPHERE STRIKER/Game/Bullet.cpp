@@ -21,7 +21,7 @@ bool Bullet::Start()
 {
 	m_modelRender.Init("Assets/modelData/bullet.tkm");
 	m_modelRender.SetPosition(m_position);
-	m_characterController.Init(30.0f, 30.0f, m_position);
+	m_characterController.Init(30.0f, 20.0f, m_position);
 	m_started = true;
 	return true;
 }

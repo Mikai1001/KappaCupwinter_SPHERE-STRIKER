@@ -7,12 +7,12 @@ namespace {
 	const float MOVE_ACCEL = 2200.0f;		//加速の強さ。大きいほど、すぐ最高速になる。
 	const float MOVE_DECEL = 2600.0f;		//減速の強さ。大きいほど、すぐ止まる。
 
-	const float CHARGE_TIME = 0.8f;			//満タンまでにかかる時間(秒)。
-	const float CHARGE_MOVE_RATE = 0.4f;	//ためている間の、移動の速さの倍率。
+	const float CHARGE_TIME = 1.0f;			//満タンまでにかかる時間(秒)。
+	const float CHARGE_MOVE_RATE = 0.6f;	//ためている間の、移動の速さの倍率。
 	const float TURBO_SPEED = 800.0f;		//ターボの速さ。
 	const float TURBO_ACCEL = 8000.0f;		//ターボを出した時の、加速の強さ。
 	const float TURBO_TIME = 1.0f;			//ターボが続く時間(秒)。
-	const float TURBO_COOLDOWN = 1.5f;		//ターボのあと、次のためができない時間(秒)。
+	const float TURBO_COOLDOWN = 2.0f;		//ターボのあと、次のためができない時間(秒)。
 
 	const float TILT_MOVE = 0.25f;			//動いている時の、前かがみの角度(ラジアン。約14度)。
 	const float TILT_TURBO = 0.6f;			//ターボ中の、前かがみの角度(約34度)。
@@ -29,6 +29,9 @@ namespace {
 
 	const float KNOCK_SPEED = 2000.0f;		//はじかれる最初の速さ。
 	const float KNOCK_TIME = 0.5f;			//はじかれている時間(秒)。
+
+	const float DOWN_TILT = 1.5708f;		//倒れた時の傾き(約90度)。
+	const float DOWN_SPEED = 6.0f;			//倒れる速さ。
 
 	//スティックの向き(カメラから見た前後左右)と、倒し具合(0〜1)を取る。
 	Vector3 GetStickDirection(float& tilt)
@@ -104,6 +107,12 @@ void Player::Update()
 	//はじかれている時間を減らす。
 	if (m_knockTimer > 0.0f) {
 		m_knockTimer -= dt;
+	}
+
+	//倒れている最中は、倒れる動きだけを行う。
+	if (m_isDown) {
+		UpdateDown(dt);
+		return;
 	}
 }
 
@@ -363,6 +372,30 @@ void Player::Rotation(float dt)
 	Quaternion drawRot;
 	drawRot.Multiply(tiltRot, rotation);
 	modelRender.SetRotation(drawRot);
+}
+
+void Player::Fall()
+{
+	m_isDown = true;
+	m_shieldTimer = 0.0f;
+	m_velocityXZ = Vector3::Zero;
+}
+
+void Player::UpdateDown(float dt)
+{
+	//前に倒れる(90度まで、だんだん傾く)。
+	float follow = DOWN_SPEED * dt;
+	if (follow > 1.0f) {
+		follow = 1.0f;
+	}
+	m_tilt += (DOWN_TILT - m_tilt) * follow;
+
+	Quaternion tiltRot;
+	tiltRot.SetRotationX(m_tilt);
+	Quaternion drawRot;
+	drawRot.Multiply(tiltRot, rotation);
+	modelRender.SetRotation(drawRot);
+	modelRender.Update();
 }
 
 void Player::Render(RenderContext& rc)
