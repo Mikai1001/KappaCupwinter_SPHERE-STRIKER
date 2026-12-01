@@ -33,10 +33,19 @@ namespace {
 	const float UI_BAR_H = 30.0f;
 
 	//ターボゲージの、位置と大きさ。
-	const float UI_TURBO_X = -592.0f;
+	const float UI_TURBO_X = -552.0f;
 	const float UI_TURBO_Y = -240.0f;
 	const float UI_TURBO_W = 240.0f;
 	const float UI_TURBO_H = 20.0f;
+
+	//シールドゲージ(ターボゲージの上)の、位置と大きさ。
+	const float UI_SHIELD_X = -552.0f;
+	const float UI_SHIELD_Y = -205.0f;
+	const float UI_SHIELD_W = 240.0f;
+	const float UI_SHIELD_H = 20.0f;
+
+	//ボタンの印(「B」「R」)の位置。
+	const float UI_LABEL_X = -612.0f;
 
 	//終了画面(クリア・ゲームオーバー)の、時間と、位置と、大きさ。
 	const float END_BANNER_DELAY = 1.0f;	//終わってから、「訓練完了/失敗」を出すまで(秒)。
@@ -116,8 +125,25 @@ bool Game::Start()
 	//文字の表示(ボスの番号と、シールド)。
 	m_infoFont.SetPosition(Vector3(-300.0f, 250.0f, 0.0f));
 	m_infoFont.SetScale(1.0f);
-	m_shieldFont.SetPosition(Vector3(-600.0f, -170.0f, 0.0f));
-	m_shieldFont.SetScale(1.0f);
+	
+	//シールドゲージ。水色の区切りを並べる(画像がまだなければ、bar_fill.DDS で代用する)。
+	const float shieldCellW = UI_SHIELD_W / SHIELD_CELL_COUNT;
+	m_shieldBack.Init("Assets/sprite/bar_dark.DDS", UI_SHIELD_W, UI_SHIELD_H);
+	m_shieldBack.SetPosition(Vector3(UI_SHIELD_X + UI_SHIELD_W * 0.5f, UI_SHIELD_Y, 0.0f));
+	m_shieldBack.Update();
+	for (int i = 0; i < SHIELD_CELL_COUNT; i++) {
+		m_shieldCells[i].Init("Assets/sprite/bar_fill_blue.DDS", shieldCellW - 2.0f, UI_SHIELD_H - 4.0f);
+		m_shieldCells[i].SetPosition(Vector3(UI_SHIELD_X + shieldCellW * (i + 0.5f), UI_SHIELD_Y, 0.0f));
+		m_shieldCells[i].Update();
+	}
+
+	//ボタンの印。使える時だけ、ゲージの左に出す。
+	m_turboLabel.SetText(L"B");
+	m_turboLabel.SetPosition(Vector3(UI_LABEL_X, UI_TURBO_Y + 12.0f, 0.0f));
+	m_turboLabel.SetScale(1.0f);
+	m_shieldLabel.SetText(L"R");
+	m_shieldLabel.SetPosition(Vector3(UI_LABEL_X, UI_SHIELD_Y + 12.0f, 0.0f));
+	m_shieldLabel.SetScale(1.0f);
 
 	//「訓練開始」の画像。
 	m_startBanner.Init("Assets/sprite/result_start.DDS", UI_BANNER_W, UI_BANNER_H);
@@ -316,33 +342,14 @@ void Game::Update()
 		}
 	}
 
-	//シールドの表示。状態が変わった時だけ作り直す。
+	//シールドのゲージ。使っている間は減り、使えるようになるまでは増える。
 	if (player != nullptr) {
-		int shieldCode;	//100=シールド中、0〜8=使えるようになるまでの進み具合(8で使える)。
-		if (player->IsShielding()) {
-			shieldCode = 100;
-		}
-		else {
-			shieldCode = static_cast<int>(player->GetShieldReadyRatio() * 8.0f);
-		}
-		if (shieldCode != m_displayedShield) {
-			m_displayedShield = shieldCode;
-			if (shieldCode == 100) {
-				m_shieldFont.SetText(L"SHIELD !!");
-			}
-			else if (shieldCode >= 8) {
-				m_shieldFont.SetText(L"SHIELD READY");
-			}
-			else {
-				wchar_t text[32] = L"SHIELD [";
-				int len = 8;
-				for (int i = 0; i < 8; i++) {
-					text[len++] = (i < shieldCode) ? L'#' : L'-';
-				}
-				text[len++] = L']';
-				text[len] = L'\0';
-				m_shieldFont.SetText(text);
-			}
+		float shieldRatio = player->IsShielding()
+			? player->GetShieldRemainRatio()
+			: player->GetShieldReadyRatio();
+		m_shieldCellsDrawn = static_cast<int>(shieldRatio * SHIELD_CELL_COUNT + 0.001f);
+		if (m_shieldCellsDrawn > SHIELD_CELL_COUNT) {
+			m_shieldCellsDrawn = SHIELD_CELL_COUNT;
 		}
 	}
 
@@ -400,12 +407,26 @@ void Game::Render(RenderContext& rc)
 
 	m_infoFont.Draw(rc);		//「BOSS 1 / 3」。
 
-	m_shieldFont.Draw(rc);		//シールドの状態。
-
 	//ターボゲージ。
 	m_turboBack.Draw(rc);
 	for (int i = 0; i < m_turboCellsDrawn; i++) {
 		m_turboCells[i].Draw(rc);
+	}
+
+	//シールドゲージ。
+	m_shieldBack.Draw(rc);
+	for (int i = 0; i < m_shieldCellsDrawn; i++) {
+		m_shieldCells[i].Draw(rc);
+	}
+
+	//ボタンの印。使える時だけ出す。
+	if (player != nullptr) {
+		if (!player->IsTurbo() && player->GetTurboCooldown() <= 0.0f) {
+			m_turboLabel.Draw(rc);
+		}
+		if (!player->IsShielding() && player->GetShieldReadyRatio() >= 1.0f) {
+			m_shieldLabel.Draw(rc);
+		}
 	}
 
 	//ボスがいる間だけ、HPバーを描く。

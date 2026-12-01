@@ -360,6 +360,11 @@ float Player::GetShieldReadyRatio() const
 	return 1.0f - m_shieldCooldown / SHIELD_COOLDOWN;
 }
 
+float Player::GetShieldRemainRatio() const
+{
+	return m_shieldTimer / SHIELD_TIME;
+}
+
 void Player::Rotation(float dt)
 {
 	//動いているときだけ、進行方向を向く。

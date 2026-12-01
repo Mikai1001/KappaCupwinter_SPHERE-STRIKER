@@ -52,8 +52,6 @@ private:
 
 	//画面の表示: ボスの番号と、シールド(文字)。
 	FontRender m_infoFont;
-	FontRender m_shieldFont;
-	int m_displayedShield = -1;
 
 	//画面の表示: ライフのハート(画像)。
 	static const int LIFE_ICON_MAX = 5;
@@ -67,6 +65,14 @@ private:
 	SpriteRender m_turboBack;
 	SpriteRender m_turboCells[TURBO_CELL_COUNT];
 	int m_turboCellsDrawn = 0;
+	FontRender m_turboLabel;		//ターボのボタンの印「B」。
+
+	//画面の表示: シールドゲージ(画像)。
+	static const int SHIELD_CELL_COUNT = 8;
+	SpriteRender m_shieldBack;
+	SpriteRender m_shieldCells[SHIELD_CELL_COUNT];
+	int m_shieldCellsDrawn = 0;
+	FontRender m_shieldLabel;		//シールドのボタンの印「R」。
 
 	//画面の表示: ボスのHPバー(画像、枠なし)。
 	static const int BOSS_CELL_COUNT = 20;

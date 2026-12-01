@@ -46,7 +46,8 @@ public:
 	//シールド関係。
 	void UpdateShield(float dt);
 	bool IsShielding() const { return m_shieldTimer > 0.0f; }
-	float GetShieldReadyRatio() const;			//使えるまでの割合(0〜1。1なら使える)。
+	float GetShieldReadyRatio() const;			
+	float GetShieldRemainRatio() const;		//シールドの残り(0〜1)。
 
 	//メンバ変数。
 	Bullet* m_bullets[3] = { nullptr, nullptr, nullptr };
