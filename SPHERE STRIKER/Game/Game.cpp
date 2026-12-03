@@ -179,7 +179,7 @@ bool Game::Start()
 
 	m_skycube = NewGO<SkyCube>(0);
 	m_skycube->SetType(enSkyCubeType_Night);
-	m_skycube->SetScale(600.0f);
+	m_skycube->SetScale(500.0f);
 
 	return true;
 }

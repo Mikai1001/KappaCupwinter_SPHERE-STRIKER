@@ -19,9 +19,9 @@ namespace {
 	};
 	const BossData BOSS_DATA[3] = {
 		//モデル                                倍率  HP  弾判定  高さ    触れる  壁半径 壁高さ アニメ
-		{ "Assets/modelData/enemy/enemy.tkm",  1.0f, 20,  120.0f, 150.0f,  110.0f, 80.0f, 120.0f, false },	//1体目
-		{ "Assets/modelData/enemy/enemy1.tkm", 1.0f, 20,  110.0f, 200.0f,  100.0f, 70.0f, 120.0f, false },	//2体目
-		{ "Assets/modelData/enemy/boss.tkm",   5.0f, 20, 160.0f, 300.0f, 150.0f, 120.0f, 250.0f, true },	//3体目
+		{ "Assets/modelData/enemy/enemy.tkm",  1.0f, 25,  120.0f, 150.0f,  110.0f, 80.0f, 120.0f, false },	//1体目
+		{ "Assets/modelData/enemy/enemy1.tkm", 1.0f, 25,  110.0f, 200.0f,  100.0f, 70.0f, 120.0f, false },	//2体目
+		{ "Assets/modelData/enemy/boss.tkm",   5.0f, 25, 160.0f, 300.0f, 150.0f, 120.0f, 250.0f, true },	//3体目
 	};
 
 	const float ENEMY_SPAWN_WAIT = 1.5f;	//出てから動き出すまでの時間(秒)。
@@ -41,7 +41,7 @@ namespace {
 	const float BOSS2_KEEP_DIST_MAX = 750.0f;		//これより遠いと近づく。
 	const float BOSS2_MOVE_SPEED = 110.0f;			//近づく・離れる速さ。
 	const float BOSS2_STRAFE_SPEED = 300.0f;		//横に動く速さ。
-	const float BOSS2_STRAFE_SWITCH = 2.0f;			//横に動く向きを変える間隔(秒)。
+	const float BOSS2_STRAFE_SWITCH = 3.0f;			//横に動く向きを変える間隔(秒)。
 	const float BOSS2_SHOT_INTERVAL = 2.0f;			//弾を撃つ間隔(秒)。
 	const float BOSS2_BULLET_SPEED = 700.0f;		//通常の弾の速さ。
 	const float BOSS2_FAST_BULLET_SPEED = 1000.0f;	//速い弾の速さ。
@@ -67,7 +67,7 @@ namespace {
 	const float BOSS3_JUMP_H_SPEED = 700.0f;		//ジャンプ中に、プレイヤーへ近づく速さ。
 	const float BOSS3_SLAM_FALL_SPEED = 1800.0f;	//急降下の速さ。
 	const float BOSS3_SLAM_H_SPEED = 1500.0f;		//急降下の時に、前へ進む速さ。
-	const float BOSS3_SLAM_HIT_RANGE = 350.0f;		//着地した時に、この距離内ならダメージ。
+	const float BOSS3_SLAM_HIT_RANGE = 300.0f;		//着地した時に、この距離内ならダメージ。
 	const float BOSS3_SLAM_TIMEOUT = 2.0f;			//急降下が着地しない時の、打ち切り時間(秒)。
 	const float BOSS3_SLAM_RECOVER_TIME = 1.8f;		//急降下のあとの隙(反撃のチャンス)。
 
@@ -280,9 +280,6 @@ void Enemy::ThinkBoss2(const Vector3& toPlayer, float dist)
 			break;
 		case 2:	//3方向。
 			FireBullets(3, 20.0f, BOSS2_BULLET_SPEED);
-			break;
-		case 3:	//全方向に円形。
-			FireRing(BOSS2_RING_COUNT, BOSS2_BULLET_SPEED);
 			break;
 		}
 		m_actionCount++;
