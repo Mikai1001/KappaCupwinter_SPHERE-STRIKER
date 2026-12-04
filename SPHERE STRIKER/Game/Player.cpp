@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Player.h"
 #include "Bullet.h"
+#include "GameSound.h"
 
 namespace {
 	const float MOVE_SPEED = 450.0f;		//普通に動く速さ(スティック全開)。
@@ -146,6 +147,7 @@ void Player::Damage()
 		return;
 	}
 	m_life--;
+	PlaySE(enSound_Damage);
 	if (m_life <= 0) {
 		m_life = 0;
 		isDead = true;	//ゲームオーバー(Gameがこれを見て判定する)。
@@ -171,10 +173,12 @@ void Player::Shoot()
 			//まだ作っていない弾は、ここで1回だけ作って、あとは使い回す。
 			m_bullets[i] = NewGO<Bullet>(0, "bullet");
 			m_bullets[i]->Fire(startPos, forward);
+			PlaySE(enSound_Shoot, 0.6f);
 			return;
 		}
 		if (!m_bullets[i]->IsActive()) {
 			m_bullets[i]->Fire(startPos, forward);
+			PlaySE(enSound_Shoot, 0.6f);
 			return;
 		}
 	}
@@ -220,6 +224,7 @@ void Player::UpdateTurbo(float dt)
 			}
 			m_dashDir = dir;
 			m_turboTimer = TURBO_TIME;
+			PlaySE(enSound_Turbo);
 		}
 		m_isCharging = false;
 		m_chargeTimer = 0.0f;
@@ -256,6 +261,7 @@ void Player::UpdateShield(float dt)
 	if (g_pad[0]->IsTrigger(enButtonRB1) && m_shieldCooldown <= 0.0f
 		&& m_turboTimer <= 0.0f && m_knockTimer <= 0.0f) {
 		m_shieldTimer = SHIELD_TIME;
+		PlaySE(enSound_Shield);
 		//ためている途中なら、やめる(離した時に、ターボが出ないように)。
 		m_isCharging = false;
 		m_chargeTimer = 0.0f;

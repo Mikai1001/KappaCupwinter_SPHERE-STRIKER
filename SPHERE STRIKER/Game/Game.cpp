@@ -6,6 +6,7 @@
 #include "Title.h"
 #include "EnemyBullet.h"
 #include "GameCamera.h"
+#include "GameSound.h"
 
 namespace {
 	//ボスの出現位置。安全だと確認できた場所だけを書く。
@@ -122,11 +123,11 @@ bool Game::Start()
 		m_bossCells[i].Update();
 	}
 
-	//文字の表示(ボスの番号と、シールド)。
+	//文字の表示(ボスの番号)。
 	m_infoFont.SetPosition(Vector3(-300.0f, 250.0f, 0.0f));
 	m_infoFont.SetScale(1.0f);
-	
-	//シールドゲージ。水色の区切りを並べる(画像がまだなければ、bar_fill.DDS で代用する)。
+
+	//シールドゲージ。水色の区切りを並べる。
 	const float shieldCellW = UI_SHIELD_W / SHIELD_CELL_COUNT;
 	m_shieldBack.Init("Assets/sprite/bar_dark.DDS", UI_SHIELD_W, UI_SHIELD_H);
 	m_shieldBack.SetPosition(Vector3(UI_SHIELD_X + UI_SHIELD_W * 0.5f, UI_SHIELD_Y, 0.0f));
@@ -176,6 +177,13 @@ bool Game::Start()
 
 	//当たり判定を線で表示する(確認用)。
 	//PhysicsWorld::GetInstance()->EnableDrawDebugWireFrame();
+
+	//戦闘中のBGM。
+	LoadSounds();
+	m_bgm = NewGO<nsK2EngineLow::SoundSource>(0);
+	m_bgm->Init(enSound_GameBGM);
+	m_bgm->Play(true);
+	m_bgm->SetVolume(0.5f);
 
 	m_skycube = NewGO<SkyCube>(0);
 	m_skycube->SetType(enSkyCubeType_Night);
@@ -264,6 +272,12 @@ void Game::Update()
 			m_endTimer = 0.0f;
 			player->isStop = true;
 			player->Fall();
+			//BGMを止めて、失敗の音を鳴らす。
+			if (m_bgm != nullptr) {
+				DeleteGO(m_bgm);
+				m_bgm = nullptr;
+			}
+			//PlaySE(enSound_Fail);
 		}
 		else if (m_isWaitingNext) {
 			//次のボスが出るまで、2秒待つ。
@@ -284,6 +298,12 @@ void Game::Update()
 				if (m_gameCamera != nullptr) {
 					m_gameCamera->StartClearView();
 				}
+				//BGMを止めて、クリアの音を鳴らす。
+				if (m_bgm != nullptr) {
+					DeleteGO(m_bgm);
+					m_bgm = nullptr;
+				}
+				//PlaySE(enSound_Clear);
 			}
 			else {
 				m_isWaitingNext = true;
@@ -302,6 +322,7 @@ void Game::Update()
 			m_prevStickY = stickY;
 			if (up || down) {
 				m_menuIndex = 1 - m_menuIndex;	//選択肢は2つなので、入れ替えるだけ。
+				//PlaySE(enSound_Decide, 0.6f);	//選ぶ音。
 			}
 			m_menuCursor.SetPosition(Vector3(UI_CURSOR_X,
 				(m_menuIndex == 0) ? UI_MENU_RETRY_Y : UI_MENU_TITLE_Y, 0.0f));
@@ -309,6 +330,7 @@ void Game::Update()
 
 			//Aで決定(出た直後は、誤操作を防ぐため、少しだけ受け付けない)。
 			if (m_endTimer >= END_MENU_DELAY + END_CONFIRM_WAIT && g_pad[0]->IsTrigger(enButtonA)) {
+				//PlaySE(enSound_Decide);
 				Cleanup();
 				DeleteGO(this);
 				if (m_menuIndex == 0) {
@@ -376,7 +398,7 @@ void Game::Update()
 
 void Game::Cleanup()
 {
-	//プレイヤー、ボス、弾、カメラ、空を、全部片付ける。
+	//プレイヤー、ボス、弾、カメラ、空、BGMを、全部片付ける。
 	DeleteGO(player);
 
 	DeleteGO(m_gameCamera);
@@ -384,6 +406,11 @@ void Game::Cleanup()
 
 	DeleteGO(m_skycube);
 	m_skycube = nullptr;
+
+	if (m_bgm != nullptr) {
+		DeleteGO(m_bgm);
+		m_bgm = nullptr;
+	}
 
 	QueryGOs<Enemy>("enemy", [](Enemy* enemy) {
 		DeleteGO(enemy);

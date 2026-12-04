@@ -228,6 +228,7 @@
     <ClCompile Include="EnemyBullet.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="GameCamera.cpp" />
+    <ClCompile Include="GameSound.cpp" />
     <ClCompile Include="Howto.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="Player.cpp" />
@@ -245,6 +246,7 @@
     <ClInclude Include="EnemyBullet.h" />
     <ClInclude Include="Game.h" />
     <ClInclude Include="GameCamera.h" />
+    <ClInclude Include="GameSound.h" />
     <ClInclude Include="Howto.h" />
     <ClInclude Include="Player.h" />
     <ClInclude Include="stdafx.h" />

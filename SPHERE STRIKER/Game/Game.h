@@ -11,6 +11,10 @@ class Player;
 class EnemyBullet;
 class GameCamera;
 
+namespace nsK2EngineLow {
+	class SoundSource;
+}
+
 class Game : public IGameObject
 {
 public:
@@ -33,6 +37,7 @@ private:
 	PhysicsStaticObject m_physicsStaticObject;
 	SkyCube* m_skycube = nullptr;
 	GameCamera* m_gameCamera = nullptr;
+	nsK2EngineLow::SoundSource* m_bgm = nullptr;	//戦闘中のBGM。
 	EnGameState m_state = enGameState_Intro;
 
 	//開始の演出。

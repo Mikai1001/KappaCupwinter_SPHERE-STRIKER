@@ -3,6 +3,7 @@
 #include "Player.h"
 #include "Bullet.h"
 #include "Game.h"
+#include "GameSound.h"
 
 namespace {
 	//ボスごとの設定。調整はここでできる。
@@ -497,7 +498,9 @@ void Enemy::CheckHit()
 		if (diff.Length() < m_hitRadius && fabsf(diffY) < m_hitHeight) {
 			bullet->Kill();
 			m_hp--;
+			PlaySE(enSound_BossHit, 0.8f);
 			if (m_hp <= 0) {
+				PlaySE(enSound_BossDown);
 				DeleteGO(this);
 			}
 			return;

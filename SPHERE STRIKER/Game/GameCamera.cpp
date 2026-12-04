@@ -51,8 +51,8 @@ void GameCamera::Update()
 		m_distance += (CLEAR_DISTANCE - m_distance) * follow;
 	}
 	else {
-		//右スティックを押し込むと、ロックオンの入り切り。
-		if (g_pad[0]->IsTrigger(enButtonRB3)) {
+		//Yボタンで、ロックオンの入り切り。
+		if (g_pad[0]->IsTrigger(enButtonY)) {
 			m_isLockOn = !m_isLockOn;
 		}
 

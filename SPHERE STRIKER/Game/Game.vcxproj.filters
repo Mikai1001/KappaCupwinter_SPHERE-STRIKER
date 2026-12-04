@@ -19,6 +19,7 @@
     <ClCompile Include="EnemyBullet.cpp" />
     <ClCompile Include="GameCamera.cpp" />
     <ClCompile Include="Howto.cpp" />
+    <ClCompile Include="GameSound.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="stdafx.h" />
@@ -33,5 +34,6 @@
     <ClInclude Include="EnemyBullet.h" />
     <ClInclude Include="GameCamera.h" />
     <ClInclude Include="Howto.h" />
+    <ClInclude Include="GameSound.h" />
   </ItemGroup>
 </Project>
