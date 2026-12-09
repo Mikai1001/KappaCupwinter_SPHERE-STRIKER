@@ -2,6 +2,7 @@
 #include "Player.h"
 #include "Bullet.h"
 #include "GameSound.h"
+#include "Game.h"
 
 namespace {
 	const float MOVE_SPEED = 450.0f;		//普通に動く速さ(スティック全開)。
@@ -82,6 +83,13 @@ Player::~Player()
 //更新処理。
 void Player::Update()
 {
+	Game* game = FindGO<Game>("game");
+
+	if (game != nullptr && game->IsPaused())
+	{
+		return;
+	}
+
 	const float dt = g_gameTime->GetFrameDeltaTime();
 
 	//無敵時間を減らす。

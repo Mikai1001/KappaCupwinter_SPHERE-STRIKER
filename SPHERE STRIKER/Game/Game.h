@@ -29,9 +29,16 @@ public:
 	bool KillEnemyBulletNear(const Vector3& pos, float radius);
 	bool IsIntro() const { return m_state == enGameState_Intro; }	//開始の演出中か。
 
+	bool IsPaused() const
+	{
+		return m_isPaused;
+	}
+
 	Player* player = nullptr;
 
 private:
+	bool m_isPaused = false;
+
 	//ステージ、空、カメラ。
 	ModelRender m_modelRender;
 	PhysicsStaticObject m_physicsStaticObject;
@@ -95,4 +102,6 @@ private:
 	SpriteRender m_menuRetry;			//「再戦」。
 	SpriteRender m_menuTitle;			//「タイトルへ」。
 	SpriteRender m_menuCursor;			//選んでいる項目の印。
+
+	SpriteRender m_pauseSprite;
 };

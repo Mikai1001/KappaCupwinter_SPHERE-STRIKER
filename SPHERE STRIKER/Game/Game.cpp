@@ -73,6 +73,18 @@ Game::~Game()
 
 bool Game::Start()
 {
+	m_pauseSprite.Init(
+		"Assets/sprite/pause.DDS",
+		500.0f,
+		150.0f
+	);
+
+	m_pauseSprite.SetPosition(
+		Vector3(0.0f, 100.0f, 0.0f)
+	);
+
+	m_pauseSprite.Update();
+
 	//ステージ。
 	m_modelRender.Init("Assets/modelData/stage/stage.tkm");
 	m_modelRender.Update();
@@ -248,6 +260,11 @@ void Game::FireEnemyBullet(const Vector3& pos, const Vector3& dir, float speed)
 
 void Game::Update()
 {
+	if (g_pad[0]->IsTrigger(enButtonStart))
+	{
+		m_isPaused = !m_isPaused;
+	}
+
 	const float dt = g_gameTime->GetFrameDeltaTime();
 
 	if (m_state == enGameState_Intro) {
@@ -433,6 +450,11 @@ void Game::Render(RenderContext& rc)
 	m_modelRender.Draw(rc);		//ステージ。
 
 	m_infoFont.Draw(rc);		//「BOSS 1 / 3」。
+
+	if (m_isPaused)
+	{
+		m_pauseSprite.Draw(rc);
+	}
 
 	//ターボゲージ。
 	m_turboBack.Draw(rc);

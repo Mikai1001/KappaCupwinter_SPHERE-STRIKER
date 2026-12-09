@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "EnemyBullet.h"
 #include "Player.h"
+#include "Game.h"
 
 EnemyBullet::EnemyBullet()
 {
@@ -49,6 +50,12 @@ void EnemyBullet::Deactivate()
 
 void EnemyBullet::Update()
 {
+	Game* game = FindGO<Game>("game");
+
+	if (game != nullptr && game->IsPaused())
+	{
+		return;
+	}
 
 	if (!m_isActive) {
 		return;

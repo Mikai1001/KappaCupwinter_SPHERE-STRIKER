@@ -55,13 +55,19 @@ void Bullet::Kill()
 
 void Bullet::Update()
 {
+	Game* game = FindGO<Game>("game");
+
+	if (game != nullptr && game->IsPaused())
+	{
+		return;
+	}
+
 	if (!m_isActive) {
 		return;
 	}
 	float deltaTime = g_gameTime->GetFrameDeltaTime();
 
 	//敵の弾と当たったら、お互いに消える(動く前に調べる)。
-	Game* game = FindGO<Game>("game");
 	if (game != nullptr && game->KillEnemyBulletNear(m_position, BULLET_CLASH_RADIUS)) {
 		Kill();
 		return;

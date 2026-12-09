@@ -133,6 +133,13 @@ bool Enemy::Start()
 
 void Enemy::Update()
 {
+	Game* game = FindGO<Game>("game");
+
+	if (game != nullptr && game->IsPaused())
+	{
+		return;
+	}
+
 	if (m_player == nullptr || m_player->isStop) {
 		return;
 	}
