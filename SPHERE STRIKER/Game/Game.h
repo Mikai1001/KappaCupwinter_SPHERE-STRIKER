@@ -93,6 +93,12 @@ private:
 	int m_bossCellsDrawn = 0;
 	int m_displayedBossHp = -1;		//-1ならボスがいない(バーを描かない)。
 
+	//ポーズメニュー。
+	int m_pauseIndex = 0;
+	SpriteRender m_pauseResume;
+	SpriteRender m_pauseTitle;
+	SpriteRender m_pauseCursor;
+
 	//終了画面(クリア・ゲームオーバー)。
 	float m_endTimer = 0.0f;			//終わってからの経過時間(秒)。
 	int m_menuIndex = 0;				//選んでいる項目(0=再戦、1=タイトルへ)。

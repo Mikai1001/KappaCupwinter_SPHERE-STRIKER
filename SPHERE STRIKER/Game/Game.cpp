@@ -187,6 +187,19 @@ bool Game::Start()
 	}
 	SpawnBoss(0);
 
+	//ポーズメニューの画像。
+	m_pauseResume.Init("Assets/sprite/menu_resume.DDS", 360.0f, 72.0f);
+	m_pauseResume.SetPosition(Vector3(0.0f, 50.0f, 0.0f));
+	m_pauseResume.Update();
+
+	m_pauseTitle.Init("Assets/sprite/menu_title.DDS", 360.0f, 72.0f);
+	m_pauseTitle.SetPosition(Vector3(0.0f, -50.0f, 0.0f));
+	m_pauseTitle.Update();
+
+	m_pauseCursor.Init("Assets/sprite/menu_cursor.DDS", 56.0f, 56.0f);
+	m_pauseCursor.SetPosition(Vector3(-230.0f, 50.0f, 0.0f));
+	m_pauseCursor.Update();
+
 	//当たり判定を線で表示する(確認用)。
 	//PhysicsWorld::GetInstance()->EnableDrawDebugWireFrame();
 
@@ -260,9 +273,54 @@ void Game::FireEnemyBullet(const Vector3& pos, const Vector3& dir, float speed)
 
 void Game::Update()
 {
+	// STARTボタンでポーズ・再開。
 	if (g_pad[0]->IsTrigger(enButtonStart))
 	{
 		m_isPaused = !m_isPaused;
+
+		if (m_isPaused)
+		{
+			m_pauseIndex = 0;
+		}
+	}
+
+	// ポーズ中のメニュー操作。
+	if (m_isPaused)
+	{
+		// 十字キー上下で選択。
+		if (g_pad[0]->IsTrigger(enButtonUp) ||
+			g_pad[0]->IsTrigger(enButtonDown))
+		{
+			m_pauseIndex = 1 - m_pauseIndex;
+		}
+
+		// カーソル位置を更新。
+		float cursorY = (m_pauseIndex == 0) ? 50.0f : -50.0f;
+
+		m_pauseCursor.SetPosition(
+			Vector3(-230.0f, cursorY, 0.0f)
+		);
+		m_pauseCursor.Update();
+
+		// Aボタンで決定。
+		if (g_pad[0]->IsTrigger(enButtonA))
+		{
+			if (m_pauseIndex == 0)
+			{
+				// ゲーム再開。
+				m_isPaused = false;
+			}
+			else
+			{
+				// タイトルへ戻る。
+				Cleanup();
+				DeleteGO(this);
+				NewGO<Title>(0, "title");
+				return;
+			}
+		}
+
+		return;
 	}
 
 	const float dt = g_gameTime->GetFrameDeltaTime();
@@ -347,7 +405,10 @@ void Game::Update()
 
 			//Aで決定(出た直後は、誤操作を防ぐため、少しだけ受け付けない)。
 			if (m_endTimer >= END_MENU_DELAY + END_CONFIRM_WAIT && g_pad[0]->IsTrigger(enButtonA)) {
-				//PlaySE(enSound_Decide);
+				
+				//古いゲームオブジェクトを片付ける。
+				const int selectedMenu = m_menuIndex;
+
 				Cleanup();
 				DeleteGO(this);
 				if (m_menuIndex == 0) {
@@ -416,7 +477,11 @@ void Game::Update()
 void Game::Cleanup()
 {
 	//プレイヤー、ボス、弾、カメラ、空、BGMを、全部片付ける。
-	DeleteGO(player);
+	if(player != nullptr)
+	{
+		DeleteGO(player);
+		player = nullptr;
+	}
 
 	DeleteGO(m_gameCamera);
 	m_gameCamera = nullptr;
@@ -451,9 +516,12 @@ void Game::Render(RenderContext& rc)
 
 	m_infoFont.Draw(rc);		//「BOSS 1 / 3」。
 
+	// ポーズメニューを表示。
 	if (m_isPaused)
 	{
-		m_pauseSprite.Draw(rc);
+		m_pauseResume.Draw(rc);
+		m_pauseTitle.Draw(rc);
+		m_pauseCursor.Draw(rc);
 	}
 
 	//ターボゲージ。
