@@ -29,7 +29,7 @@ namespace {
 
 	//ボスのHPバー(枠なし)の、位置と大きさ。
 	const float UI_BAR_LEFT = 48.0f;		//赤い部分の、左端のx。
-	const float UI_BAR_Y = 450.0f;			//バーの中心のy。
+	const float UI_BAR_Y = 480.0f;			//バーの中心のy。
 	const float UI_BAR_W = 560.0f;
 	const float UI_BAR_H = 30.0f;
 
