@@ -514,8 +514,6 @@ void Game::Render(RenderContext& rc)
 {
 	m_modelRender.Draw(rc);		//ステージ。
 
-	m_infoFont.Draw(rc);		//「BOSS 1 / 3」。
-
 	// ポーズメニューを表示。
 	if (m_isPaused)
 	{
